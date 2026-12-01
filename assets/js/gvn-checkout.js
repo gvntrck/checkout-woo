@@ -56,6 +56,10 @@
                     $nav.find('.gvn-checkout-steps__count').text(labels.step + ' ' + (active + 1) + ' ' + labels.of + ' ' + available.length);
                     $controls.find('.gvn-checkout-steps__back').prop('disabled', active === 0);
                     $controls.find('.gvn-checkout-steps__next').text(active === available.length - 1 ? labels.finish : labels.next);
+                    var $participants = $('#gvn-participants');
+                    $participants.toggleClass('gvn-step-hidden', active < available.length - 1);
+                    // Resolve again after checkout fragments replace the participants section.
+                    ($participants.length ? $participants : $nav.closest('.gvn-fields-dynamic')).after($controls);
                     if (active < available.length - 1) {
                         $payment.addClass('gvn-payment-pending');
                     }
@@ -70,26 +74,30 @@
                 function revealInvalidField(field) {
                     var $field = $(field).closest('.gvn-field[data-gvn-step]');
                     var available = visibleSteps();
-                    var index = $.map(available, function (step, i) { return step.id === $field.data('gvn-step') ? i : null; })[0];
+                    var participant = $(field).closest('#gvn-participants').length > 0;
+                    var index = participant ? available.length - 1 : $.map(available, function (step, i) { return step.id === $field.data('gvn-step') ? i : null; })[0];
                     if (index === undefined) return;
                     show(index, false);
-                    $fields.find('.gvn-step-error').remove();
+                    if (participant) $field = $(field).closest('.form-row');
+                    validationFields().find('.gvn-step-error').remove();
                     $('<p class="gvn-step-error" role="alert"></p>').text(field.validationMessage).appendTo($field);
                     field.scrollIntoView({ block: 'center' });
                     field.focus();
                     if (typeof field.reportValidity === 'function') field.reportValidity();
                 }
+                function validationFields() {
+                    return $fields.add($('#gvn-participants'));
+                }
                 var $controls = $('<div class="gvn-checkout-step-actions"><button type="button" class="gvn-checkout-steps__back">' + labels.back + '</button><button type="button" class="gvn-checkout-steps__next">' + labels.next + '</button></div>');
                 $nav.html('<div><strong class="gvn-checkout-steps__title"></strong><span class="gvn-checkout-steps__count"></span></div>');
-                $nav.closest('.gvn-fields-dynamic').after($controls);
                 $controls.on('click', '.gvn-checkout-steps__back', function () { syncSteps(); show(active - 1, true); });
                 $controls.on('click', '.gvn-checkout-steps__next', function () {
                     var available = syncSteps();
                     if (!available.length) return;
                     var lastStep = active === available.length - 1;
-                    var invalid = (lastStep ? $fields : $fields.filter(':not(.gvn-step-hidden)')).find('input,select,textarea').filter(function () { return !this.disabled && !this.checkValidity(); }).first();
+                    var invalid = (lastStep ? validationFields() : $fields.filter(':not(.gvn-step-hidden)')).find('input,select,textarea').filter(function () { return !this.disabled && !this.checkValidity(); }).first();
                     if (invalid.length) { revealInvalidField(invalid[0]); return; }
-                    $fields.find('.gvn-step-error').remove();
+                    validationFields().find('.gvn-step-error').remove();
                     if (lastStep) {
                         $payment.removeClass('gvn-payment-pending');
                         if ($payment.length) {
@@ -101,7 +109,7 @@
                     show(active + 1, true);
                 });
                 $nav.closest('form')[0].addEventListener('submit', function (event) {
-                    var invalid = $fields.find('input,select,textarea').filter(function () {
+                    var invalid = validationFields().find('input,select,textarea').filter(function () {
                         return !this.disabled && !this.checkValidity();
                     }).first();
                     if (!invalid.length) return;
@@ -110,8 +118,11 @@
                     revealInvalidField(invalid[0]);
                 }, true);
                 $nav.closest('.gvn-fields-dynamic').on('input change', '.gvn-field__input, .gvn-field__radio', function () {
-                    $fields.find('.gvn-step-error').remove();
+                    validationFields().find('.gvn-step-error').remove();
                     syncSteps();
+                });
+                $nav.closest('form').on('input change', '#gvn-participants input', function () {
+                    $(this).closest('.form-row').find('.gvn-step-error').remove();
                 });
                 $(document.body).on('updated_checkout', syncSteps);
                 show(0, false);

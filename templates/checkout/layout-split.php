@@ -164,7 +164,7 @@ $split_plan_label = '' !== $first_name ? $first_name : __( 'Resumo do pedido', '
                                         if ( '' !== $f_default_opt && ! isset( $f_options[ $f_default_opt ] ) ) {
                                             $f_default_opt = '';
                                         }
-                                        $f_select_value = ( null !== $f_raw_value && '' !== $f_raw_value ) ? $f_raw_value : $f_default_opt;
+                                        $f_select_value = ( ( is_string( $f_raw_value ) || is_int( $f_raw_value ) ) && '' !== $f_raw_value && isset( $f_options[ $f_raw_value ] ) ) ? $f_raw_value : $f_default_opt;
                                     ?>
                                         <?php if ( 'radio' === $f_type ) : ?>
                                             <div class="gvn-field__radios" role="radiogroup" aria-label="<?php echo esc_attr( $gvn_field['label'] ); ?>" aria-required="<?php echo $f_required ? 'true' : 'false'; ?>">
@@ -380,7 +380,7 @@ $split_plan_label = '' !== $first_name ? $first_name : __( 'Resumo do pedido', '
                                 if ( function_exists( 'WC' ) && WC() && isset( WC()->session ) && WC()->session ) {
                                     $gvn_chosen_gateway = (string) WC()->session->get( 'chosen_payment_method', '' );
                                 }
-                                if ( ! isset( $available_gateways[ $gvn_chosen_gateway ] ) && ! empty( $available_gateways ) ) {
+                                if ( ! isset( $available_gateways[ $gvn_chosen_gateway ] ) ) {
                                     $gvn_gateway_ids    = array_keys( $available_gateways );
                                     $gvn_chosen_gateway = (string) reset( $gvn_gateway_ids );
                                 }

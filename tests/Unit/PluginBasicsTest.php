@@ -29,7 +29,7 @@ class PluginBasicsTest extends TestCase {
     public function test_multistep_actions_are_rendered_after_customer_fields() {
         $script = file_get_contents(GVN_CHECKOUT_PLUGIN_DIR . 'assets/js/gvn-checkout.js');
 
-        $this->assertStringContainsString("\$nav.closest('.gvn-fields-dynamic').after(\$controls)", $script);
+        $this->assertStringContainsString("(\$participants.length ? \$participants : \$nav.closest('.gvn-fields-dynamic')).after(\$controls)", $script);
     }
 
     public function test_multistep_reveals_payment_only_after_last_step() {

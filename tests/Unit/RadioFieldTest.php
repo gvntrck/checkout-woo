@@ -51,6 +51,41 @@ class RadioFieldTest extends TestCase {
         }
     }
 
+    public function test_select_and_radio_use_default_only_when_saved_value_is_not_a_choice(): void {
+        foreach (['select', 'radio'] as $type) {
+            $_POST['fields'] = addslashes(json_encode([[
+                'key' => 'billing_persontype', 'label' => 'Tipo de Pessoa', 'type' => $type,
+                'enabled' => true, 'options' => "0|Outro\n1|Pessoa Física\n2|Pessoa Jurídica",
+                'default_option' => '1',
+            ]]));
+            ob_start();
+            GVN_Custom_Fields::get_instance()->ajax_save_fields();
+            ob_end_clean();
+
+            foreach (['templates/checkout-template.php', 'templates/checkout/layout-split.php'] as $template) {
+                foreach (['' => '1', 'pf' => '1', 'invalido' => '1', '0' => '0', '1' => '1', '2' => '2'] as $saved => $expected) {
+                    $checkout = new class($saved) extends \Mock_WC_Checkout {
+                        private $saved;
+                        public function __construct($saved) { $this->saved = (string) $saved; }
+                        public function get_value($key) { return 'billing_persontype' === $key ? $this->saved : ''; }
+                    };
+                    ob_start();
+                    include GVN_CHECKOUT_PLUGIN_DIR . $template;
+                    $html = ob_get_clean();
+                    $dom = new \DOMDocument();
+                    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+                    $xpath = new \DOMXPath($dom);
+                    $query = 'select' === $type
+                        ? '//select[@name="billing_persontype"]/option[@selected]'
+                        : '//input[@name="billing_persontype" and @checked]';
+                    $selected = $xpath->query($query);
+                    $this->assertSame(1, $selected->length, "$template ($type): $saved");
+                    $this->assertSame($expected, $selected->item(0)->getAttribute('value'));
+                }
+            }
+        }
+    }
+
     public function test_radio_accepts_only_configured_choices_and_enforces_required(): void {
         $field = ['key' => 'course_choice', 'label' => 'Curso', 'type' => 'radio', 'enabled' => true, 'required' => true, 'options' => "0|Primeiro\n1|Segundo"];
         $this->assertSame('0', FieldSanitizer::sanitize('radio', '0', $field));

@@ -4,6 +4,8 @@ includes:
 parameters:
     level: 1
     reportUnmatchedIgnoredErrors: false
+    scanDirectories:
+        - plugin-update-checker/Puc/
     paths:
         - gvn-checkout.php
         - includes/

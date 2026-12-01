@@ -7,6 +7,7 @@ use GVN\Checkout\Fields\FieldValidator;
 /** Optional classic-checkout module. No checkout hooks or assets when disabled. */
 final class Participants {
     const PREFIX = 'gvn_checkout_participants_';
+    const ALERT_HOOK = 'gvn_checkout_participants_alert';
 
     public function __construct() {
         // Historical participants remain visible even after the feature is disabled.
@@ -22,6 +23,8 @@ final class Participants {
         add_filter('woocommerce_update_order_review_fragments', [$this, 'fragments']);
         add_action('woocommerce_after_checkout_validation', [$this, 'validate'], 20, 2);
         add_action('woocommerce_checkout_create_order_line_item', [$this, 'save'], 20, 4);
+        add_action('woocommerce_checkout_order_created', [$this, 'queue_alert']);
+        add_action(self::ALERT_HOOK, [$this, 'send_alert']);
     }
 
     public static function settings(): array {
@@ -41,6 +44,10 @@ final class Participants {
                 'custom_attributes' => ['data-action' => 'woocommerce_json_search_products_and_variations', 'data-placeholder' => __('Busque pelo nome do curso', 'gvn-checkout')],
                 'desc' => __('Selecionar o produto pai inclui todas as suas variações. Order bumps não geram participantes.', 'gvn-checkout')],
             ['type' => 'checkbox', 'id' => self::PREFIX . 'buyer', 'default' => 'yes', 'title' => __('Comprador também é aluno', 'gvn-checkout'), 'desc' => __('Permitir usar os dados do comprador na primeira vaga de cada curso.', 'gvn-checkout')],
+            ['type' => 'checkbox', 'id' => self::PREFIX . 'alert_enabled', 'default' => 'no', 'title' => __('Alerta por e-mail', 'gvn-checkout'),
+                'desc' => __('Avisar quando o pedido incluir alunos além do comprador ou somente terceiros. Enviado em segundo plano após criar o pedido, sem confirmar pagamento. Falhas no envio não bloqueiam a compra.', 'gvn-checkout')],
+            ['type' => 'email', 'id' => self::PREFIX . 'alert_email', 'default' => '', 'title' => __('E-mail para receber o alerta', 'gvn-checkout'),
+                'desc' => __('Informe um endereço. Sem um e-mail válido, o alerta não será enviado. Os dados completos dos alunos ficam no pedido.', 'gvn-checkout')],
         ];
         foreach (self::labels() as $field => $label) {
             $settings[] = ['type' => 'select', 'id' => self::PREFIX . $field, 'title' => $label, 'default' => 'required',
@@ -296,8 +303,95 @@ final class Participants {
         $item->add_meta_data('_gvn_participants_buyer', $this->is_buyer($data, $cart_item_key) ? 'yes' : 'no', true);
     }
 
+    private function alert_recipient(): string {
+        if (get_option(self::PREFIX . 'enabled', 'no') !== 'yes' || get_option(self::PREFIX . 'alert_enabled', 'no') !== 'yes') {
+            return '';
+        }
+        $email = $this->scalar(get_option(self::PREFIX . 'alert_email', ''));
+        return is_email($email) ? $email : '';
+    }
+
+    /** Use saved choices, not the current cart, product settings or optional identity fields. */
+    private function third_party_items($order): array {
+        $items = [];
+        foreach ($order->get_items() as $item) {
+            $people = $item->get_meta('_gvn_participants', true);
+            if (!is_array($people) || !$people) {
+                continue;
+            }
+            $buyer = $item->get_meta('_gvn_participants_buyer', true);
+            if ($buyer === 'no' || ($buyer === 'yes' && count($people) > 1)) {
+                $items[] = $item;
+            }
+        }
+        return $items;
+    }
+
+    /** Never contact SMTP in the checkout request, including when scheduling fails. */
+    public function queue_alert($order): void {
+        try {
+            if (!$this->alert_recipient() || !$this->third_party_items($order) || $order->get_meta('_gvn_participants_alert_sent', true)) {
+                return;
+            }
+            $args = ['order_id' => $order->get_id()];
+            if (function_exists('as_has_scheduled_action') && as_has_scheduled_action(self::ALERT_HOOK, $args, 'gvn-checkout')) {
+                return;
+            }
+            if (!function_exists('as_enqueue_async_action') || !as_enqueue_async_action(self::ALERT_HOOK, $args, 'gvn-checkout', true)) {
+                $this->alert_failure();
+            }
+        } catch (\Throwable $error) {
+            $this->alert_failure();
+        }
+    }
+
+    public function send_alert($order_id): void {
+        try {
+            $recipient = $this->alert_recipient();
+            $order = wc_get_order((int) $order_id);
+            if (!$recipient || !$order || $order->get_meta('_gvn_participants_alert_sent', true)) {
+                return;
+            }
+            $items = $this->third_party_items($order);
+            if (!$items) {
+                return;
+            }
+            $lines = [
+                sprintf(__('Pedido #%s inclui alunos que não são o comprador.', 'gvn-checkout'), $order->get_order_number()),
+                __('Confira os participantes no pedido e faça o cadastro/matrícula manualmente.', 'gvn-checkout'),
+                __('Este alerta não confirma o pagamento. Confira o status do pedido antes de liberar acesso.', 'gvn-checkout'),
+                '',
+            ];
+            foreach ($items as $item) {
+                $lines[] = sprintf(__('%1$s — %2$d vaga(s). Comprador participa: %3$s.', 'gvn-checkout'),
+                    $item->get_name(), count($item->get_meta('_gvn_participants', true)),
+                    $item->get_meta('_gvn_participants_buyer', true) === 'yes' ? __('Sim', 'gvn-checkout') : __('Não', 'gvn-checkout'));
+            }
+            // Keep students' CPF, names and emails inside the authenticated admin.
+            $lines[] = '';
+            $lines[] = $order->get_edit_order_url();
+            $subject = sprintf(__('Alunos terceiros — pedido #%s', 'gvn-checkout'), $order->get_order_number());
+            if (!wp_mail($recipient, sanitize_text_field($subject), implode("\n", $lines), ['Content-Type: text/plain; charset=UTF-8'])) {
+                $this->alert_failure();
+                return;
+            }
+            $order->update_meta_data('_gvn_participants_alert_sent', 'yes');
+            $order->save();
+        } catch (\Throwable $error) {
+            $this->alert_failure();
+        }
+    }
+
+    private function alert_failure(): void {
+        try {
+            \GVN\Checkout\Support\Logger::warning('PARTICIPANTS_ALERT_FAILED', 'Não foi possível agendar ou enviar o alerta de participantes.');
+        } catch (\Throwable $error) {
+            // Even a broken logging/SMTP plugin must not interrupt checkout.
+        }
+    }
+
     public function admin_details($item_id, $item, $product): void {
-        // Private metadata is deliberately not exposed on public thank-you pages or emails.
+        // Private participant data is not exposed on public thank-you pages or emails.
         if (!current_user_can('manage_woocommerce')) {
             return;
         }

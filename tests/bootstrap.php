@@ -1022,6 +1022,7 @@ if (!class_exists('Mock_WC_Order_Item')) {
         public function get_name() { return $this->name; }
         public function get_quantity() { return $this->quantity; }
         public function get_product() { return new Mock_WC_Product(1, $this->name, $this->price); }
+        public function get_meta($key, $single = true) { return ''; }
     }
 }
 
@@ -1074,6 +1075,36 @@ if (!class_exists('Mock_WC_Order_Complete')) {
 
 global $wp_mock_orders;
 $wp_mock_orders = [];
+
+if (!function_exists('as_has_scheduled_action')) {
+    function as_has_scheduled_action($hook, $args = [], $group = '') {
+        return isset($GLOBALS['mock_participants_queue'][$hook . serialize($args) . $group]);
+    }
+}
+
+if (!function_exists('as_enqueue_async_action')) {
+    function as_enqueue_async_action($hook, $args = [], $group = '', $unique = false) {
+        if (!empty($GLOBALS['mock_participants_queue_throw'])) {
+            throw new \RuntimeException('Queue unavailable');
+        }
+        $key = $hook . serialize($args) . $group;
+        if ($unique && isset($GLOBALS['mock_participants_queue'][$key])) {
+            return 0;
+        }
+        $GLOBALS['mock_participants_queue'][$key] = compact('hook', 'args', 'group', 'unique');
+        return count($GLOBALS['mock_participants_queue']);
+    }
+}
+
+if (!function_exists('wp_mail')) {
+    function wp_mail($to, $subject, $message, $headers = '') {
+        $GLOBALS['mock_participants_mail'][] = compact('to', 'subject', 'message', 'headers');
+        if (!empty($GLOBALS['mock_participants_mail_throw'])) {
+            throw new \RuntimeException('SMTP unavailable');
+        }
+        return $GLOBALS['mock_participants_mail_result'] ?? true;
+    }
+}
 
 if (!function_exists('wc_get_order')) {
     function wc_get_order($order_id) {

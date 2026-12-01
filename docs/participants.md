@@ -27,6 +27,18 @@ E-mail e dígitos verificadores de CPF são validados no servidor quando preench
 
 Os participantes são salvos no metadado privado `_gvn_participants` de cada item do pedido (HPOS via API WooCommerce). Consulte-os nos itens do pedido no painel administrativo, mesmo após desativar o recurso. Não são publicados nos e-mails ou na página de obrigado para evitar exposição de CPF. Nenhuma conta ou matrícula é criada automaticamente. Os dados acompanham a retenção do pedido; considere isso na política de privacidade da loja.
 
+## Alerta por e-mail (1.16.43)
+
+Na mesma aba, marque **Alerta por e-mail** e preencha **E-mail para receber o alerta** com um endereço válido. O alerta vem desligado por padrão; o módulo de participantes também precisa estar ativo.
+
+- Avisa em compras com **Outra pessoa**, **Somente outras pessoas** ou **Eu e outras pessoas**. Não avisa em compras apenas para o próprio comprador.
+- O agendamento acontece após a criação do pedido. O alerta **não confirma pagamento**; confira o status antes de liberar acesso.
+- O envio ocorre em segundo plano pelo Action Scheduler do WooCommerce. Não há chamada SMTP no processamento da compra, nem envio síncrono alternativo se a fila falhar.
+- O e-mail inclui número do pedido, cursos, quantidade de vagas, indicação de participação do comprador e link administrativo. Nome, e-mail e CPF dos alunos continuam apenas no pedido.
+- Um envio aceito pelo `wp_mail()` é marcado no pedido para evitar reenvios. Isso não garante entrega na caixa de entrada. Não há reenvio automático em caso de falha.
+- Erros de agendamento, SMTP ou logging não bloqueiam a compra. Falhas geram aviso no logger do plugin quando disponível. O processamento depende da fila/cron da loja funcionando.
+- Nenhuma conta ou matrícula é criada ou modificada, inclusive a matrícula automática feita por outras integrações.
+
 ## Liberação segura
 
 Não é necessário reconfigurar os sites existentes: sem ativação explícita, nenhum campo, asset ou validação de checkout deste módulo é aplicado. Antes de distribuir por atualização automática, homologue em staging com os temas, gateways e plugins de campos reais. Desative os snippets antigos de participantes no site de homologação para evitar coleta duplicada. Não migra metadados dos snippets antigos.

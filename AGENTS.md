@@ -11,6 +11,12 @@ Layout clássico canônico em `templates/checkout-template.php` — não mudar v
 - Após qualquer alteração no plugin, lembrar o usuário de fazer commit e push.
 - Só executar commit e push quando o usuário autorizar; o lembrete não é autorização automática.
 
+## ZIP obrigatório após alterações
+- Após qualquer alteração neste repositório, gere o ZIP atualizado em `dist/` antes de encerrar a tarefa.
+- No Windows, execute `powershell -ExecutionPolicy Bypass -File scripts/build-zip.ps1`.
+- Confirme que `dist/gvn-checkout-{GVN_CHECKOUT_VERSION}.zip` foi gerado com a versão atual e informe o caminho ao usuário.
+- Não considere a tarefa concluída sem o ZIP atualizado. Se o build falhar, informe o impedimento explicitamente.
+
 ## Layouts de checkout (seletor)
 - Registro central: `src/Layouts/LayoutRegistry.php` (slugs `classic`, `split`).
 - Novo layout = copiar `templates/checkout/layout-split.php` para `templates/checkout/layout-{slug}.php` + registrar (nativo ou via filtro `gvn_checkout_layouts`) + CSS/JS em `assets/`. Guia completo em `docs/adding-checkout-layout.md`.

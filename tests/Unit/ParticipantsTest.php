@@ -18,6 +18,12 @@ class ParticipantsTest extends TestCase {
         $GLOBALS['post'] = new \WP_Post(['post_content' => '[gvn-checkout]']);
         $_POST = [];
         $_GET = [];
+        $GLOBALS['mock_participants_queue'] = [];
+        $GLOBALS['mock_participants_mail'] = [];
+        $GLOBALS['mock_participants_queue_throw'] = false;
+        $GLOBALS['mock_participants_mail_throw'] = false;
+        $GLOBALS['mock_participants_mail_result'] = true;
+        $GLOBALS['wp_mock_orders'] = [];
     }
 
     protected function tearDown(): void {
@@ -338,5 +344,116 @@ class ParticipantsTest extends TestCase {
         $_POST = ['post_data' => http_build_query($_POST)];
         $fragments = $module->fragments([]);
         $this->assertStringContainsString('value="1"  checked="checked"', $fragments['#gvn-participants-intent']);
+    }
+
+    private function alert_order(int $quantity, string $buyer) {
+        $item = new class($quantity, $buyer, $this->person()) extends \Mock_WC_Order_Item {
+            private $meta;
+            public function __construct($quantity, $buyer, $person) {
+                parent::__construct('Curso de Direito', $quantity);
+                $this->meta = ['_gvn_participants' => array_fill(0, $quantity, $person), '_gvn_participants_buyer' => $buyer];
+            }
+            public function get_meta($key, $single = true) { return $this->meta[$key] ?? ''; }
+        };
+        $order = new class($item) extends \Mock_WC_Order_Complete {
+            private $item;
+            public function __construct($item) { parent::__construct(); $this->item = $item; }
+            public function get_items() { return [$this->item]; }
+            public function get_edit_order_url() { return 'https://example.com/wp-admin/admin.php?page=wc-orders&action=edit&id=123'; }
+        };
+        $GLOBALS['wp_mock_orders'][123] = $order;
+        return $order;
+    }
+
+    private function enable_alert(): Participants {
+        update_option(Participants::PREFIX . 'alert_enabled', 'yes');
+        update_option(Participants::PREFIX . 'alert_email', 'equipe@example.com');
+        return $this->enable();
+    }
+
+    public function test_alert_is_optional_and_has_a_recipient_setting(): void {
+        $settings = array_column(Participants::settings(), null, 'id');
+        $this->assertSame('no', $settings[Participants::PREFIX . 'alert_enabled']['default']);
+        $this->assertSame('email', $settings[Participants::PREFIX . 'alert_email']['type']);
+        $module = $this->enable();
+        $module->queue_alert($this->alert_order(1, 'no'));
+        $this->assertSame([], $GLOBALS['mock_participants_queue']);
+        $module = $this->enable_alert();
+        foreach (['', 'invalid', ['invalid']] as $email) {
+            update_option(Participants::PREFIX . 'alert_email', $email);
+            $module->queue_alert($this->alert_order(1, 'no'));
+            $module->send_alert(123);
+        }
+        $this->assertSame([], $GLOBALS['mock_participants_queue']);
+        $this->assertSame([], $GLOBALS['mock_participants_mail']);
+    }
+
+    public function test_only_third_party_orders_are_queued_and_never_send_mail_in_checkout(): void {
+        $module = $this->enable_alert();
+        $module->queue_alert($this->alert_order(1, 'yes'));
+        $this->assertSame([], $GLOBALS['mock_participants_queue']);
+        foreach ([[1, 'no'], [3, 'yes'], [2, 'no']] as [$quantity, $buyer]) {
+            $GLOBALS['mock_participants_queue'] = [];
+            $order = $this->alert_order($quantity, $buyer);
+            // No cart or current course configuration is required after order creation.
+            update_option(Participants::PREFIX . 'products', []);
+            $module->queue_alert($order);
+            $module->queue_alert($order);
+            $this->assertCount(1, $GLOBALS['mock_participants_queue']);
+            $job = current($GLOBALS['mock_participants_queue']);
+            $this->assertSame(['order_id' => 123], $job['args']);
+            $this->assertSame(Participants::ALERT_HOOK, $job['hook']);
+            $this->assertTrue($job['unique']);
+        }
+        $this->assertSame([], $GLOBALS['mock_participants_mail']);
+    }
+
+    public function test_background_alert_links_to_order_without_leaking_student_data_and_sends_once(): void {
+        $module = $this->enable_alert();
+        $order = $this->alert_order(2, 'yes');
+        $module->send_alert(123);
+        $module->send_alert(123);
+        $this->assertCount(1, $GLOBALS['mock_participants_mail']);
+        $mail = $GLOBALS['mock_participants_mail'][0];
+        $this->assertSame('equipe@example.com', $mail['to']);
+        $this->assertStringContainsString('#123', $mail['subject']);
+        $this->assertStringContainsString('Curso de Direito', $mail['message']);
+        $this->assertStringContainsString('2 vaga(s)', $mail['message']);
+        $this->assertStringContainsString('não confirma o pagamento', $mail['message']);
+        $this->assertStringContainsString($order->get_edit_order_url(), $mail['message']);
+        foreach ($this->person() as $value) {
+            $this->assertStringNotContainsString($value, $mail['message']);
+        }
+        $this->assertSame('yes', $order->get_meta('_gvn_participants_alert_sent'));
+    }
+
+    public function test_queue_and_smtp_failures_never_escape_or_mark_alert_sent(): void {
+        $module = $this->enable_alert();
+        $order = $this->alert_order(1, 'no');
+        $GLOBALS['mock_participants_queue_throw'] = true;
+        $module->queue_alert($order);
+        $this->assertSame([], $GLOBALS['mock_participants_mail']);
+        $GLOBALS['mock_participants_mail_result'] = false;
+        $module->send_alert(123);
+        $this->assertSame('', $order->get_meta('_gvn_participants_alert_sent'));
+        $GLOBALS['mock_participants_mail_throw'] = true;
+        $module->send_alert(123);
+        $this->assertSame('', $order->get_meta('_gvn_participants_alert_sent'));
+        $this->assertSame([], $GLOBALS['wc_mock_notices']);
+    }
+
+    public function test_background_job_rechecks_settings_and_ignores_missing_or_buyer_only_orders(): void {
+        $module = $this->enable_alert();
+        $module->send_alert(0);
+        $module->send_alert(456);
+        $this->alert_order(1, 'yes');
+        $module->send_alert(123);
+        $this->alert_order(1, 'no');
+        update_option(Participants::PREFIX . 'alert_enabled', 'no');
+        $module->send_alert(123);
+        update_option(Participants::PREFIX . 'alert_enabled', 'yes');
+        update_option(Participants::PREFIX . 'enabled', 'no');
+        $module->send_alert(123);
+        $this->assertSame([], $GLOBALS['mock_participants_mail']);
     }
 }

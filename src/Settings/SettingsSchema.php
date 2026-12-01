@@ -325,6 +325,8 @@ class SettingsSchema {
             case 'thankyou_customer_title':
             case 'thankyou_orders_button_text':
             case 'thankyou_shop_button_text':
+                return sanitize_text_field((string) $value);
+
             case 'privacy_policy_text':
             case 'no_payment_methods_message':
                 return wp_kses_post((string) $value);

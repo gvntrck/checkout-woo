@@ -850,6 +850,9 @@ if (!class_exists('Mock_WC_Cart')) {
         public function get_cart() {
             return $this->items;
         }
+        public function get_cart_contents_count() {
+            return array_sum(array_column($this->get_cart(), 'quantity'));
+        }
         public function get_cart_item($key) {
             return $this->items[$key] ?? [];
         }

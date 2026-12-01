@@ -3,8 +3,8 @@
     Gera o pacote de release do GVN Checkout (equivalente Windows de build-zip.sh).
 
 .DESCRIPTION
-    Empacota apenas os arquivos de runtime em dist/gvn-checkout.zip, com a
-    pasta gvn-checkout/ como raiz (estrutura exigida pelo instalador do WP).
+    Empacota apenas os arquivos de runtime em dist/gvn-checkout-{versão}.zip,
+    com a pasta gvn-checkout/ como raiz (estrutura exigida pelo instalador do WP).
     Exclui dev/tests/.git/dist como o script .sh oficial.
     Usa 7-Zip (7z.exe) em vez de Compress-Archive, que falha/gera zips
     inválidos neste projeto.
@@ -15,7 +15,7 @@
 [CmdletBinding()]
 param(
     [string]$OutputDir = '',
-    [string]$ZipName = 'gvn-checkout.zip',
+    [string]$ZipName = '',
     [string]$SevenZipPath = ''
 )
 
@@ -44,6 +44,18 @@ function Find-SevenZip {
 
 $PluginSlug = 'gvn-checkout'
 $PluginRoot  = Split-Path -Parent $PSScriptRoot
+$VersionFile = Join-Path $PluginRoot 'gvn-checkout.php'
+$VersionMatch = [regex]::Match(
+    (Get-Content -Raw -LiteralPath $VersionFile),
+    "define\('GVN_CHECKOUT_VERSION',\s*'([^']+)'\)"
+)
+if (!$VersionMatch.Success) {
+    throw "Não foi possível ler GVN_CHECKOUT_VERSION em '$VersionFile'."
+}
+$PluginVersion = $VersionMatch.Groups[1].Value
+if ([string]::IsNullOrWhiteSpace($ZipName)) {
+    $ZipName = "$PluginSlug-$PluginVersion.zip"
+}
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = Join-Path $PluginRoot 'dist'
 }
@@ -55,6 +67,7 @@ $RuntimePaths = @(
     'assets',
     'html',
     'includes',
+    'plugin-update-checker',
     'src',
     'templates',
     'languages',
@@ -103,6 +116,9 @@ if ($junk) {
 }
 
 $stagedFiles = @(Get-ChildItem -LiteralPath $Stage -Recurse -Force -File)
+if (!(Test-Path -LiteralPath (Join-Path $Stage 'plugin-update-checker/plugin-update-checker.php') -PathType Leaf)) {
+    throw 'Biblioteca obrigatória ausente no pacote: plugin-update-checker/plugin-update-checker.php.'
+}
 if ($stagedFiles.Count -eq 0) {
     throw "Nada para empacotar: nenhum arquivo de runtime encontrado em '$PluginRoot'. Abortando em vez de gerar um zip vazio."
 }

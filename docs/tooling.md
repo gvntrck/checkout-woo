@@ -16,7 +16,7 @@ No ambiente WSL, Linux ou CI com PHP 7.4+ e Composer instalados:
 | `composer run analyse` | Executa a análise estática do PHPStan com a extensão `phpstan-wordpress`. |
 | `composer test` | Executa a suite de testes unitários isolados via PHPUnit. |
 | `composer run check` | Executa o pipeline local completo: syntax + lint + analyse + test. |
-| `composer run build:zip` | Gera o pacote de release reproduzível em `dist/gvn-checkout.zip`. |
+| `composer run build:zip` | Gera o pacote de release reproduzível em `dist/gvn-checkout-{versão}.zip`. |
 
 ---
 

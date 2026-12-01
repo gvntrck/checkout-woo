@@ -7,6 +7,10 @@ Layout clássico canônico em `templates/checkout-template.php` — não mudar v
 ## Versão
 - Toda alteração funcional deve incrementar versão patch em `gvn-checkout.php`: cabeçalho `Version` e constante `GVN_CHECKOUT_VERSION` devem ficar iguais.
 
+## Commit e push
+- Após qualquer alteração no plugin, lembrar o usuário de fazer commit e push.
+- Só executar commit e push quando o usuário autorizar; o lembrete não é autorização automática.
+
 ## Layouts de checkout (seletor)
 - Registro central: `src/Layouts/LayoutRegistry.php` (slugs `classic`, `split`).
 - Novo layout = copiar `templates/checkout/layout-split.php` para `templates/checkout/layout-{slug}.php` + registrar (nativo ou via filtro `gvn_checkout_layouts`) + CSS/JS em `assets/`. Guia completo em `docs/adding-checkout-layout.md`.

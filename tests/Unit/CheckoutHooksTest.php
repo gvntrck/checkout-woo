@@ -257,7 +257,9 @@ class CheckoutHooksTest extends TestCase {
         $html = $this->renderCheckoutTemplate();
 
         $this->assertStringNotContainsString('name="terms"', $html, 'O input name="terms" não deve ser renderizado se os termos estiverem desativados.');
-        $this->assertStringContainsString('woocommerce-privacy-policy-text', $html, 'A política de privacidade deve ser renderizada.');
+        $this->assertStringContainsString('class="gvn-privacy"', $html, 'A política de privacidade deve ser renderizada.');
+        $this->assertStringContainsString('href="https://example.com/privacy-policy"', $html);
+        $this->assertStringContainsString('política de privacidade</a>', $html);
     }
 
     public function test_order_button_text_and_html_filters_are_applied() {

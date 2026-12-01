@@ -110,6 +110,12 @@ class SettingsSchemaTest extends TestCase {
         $this->assertEquals('Olá {primeiro-nome}', SettingsSchema::sanitize_setting('thankyou_success_title', '<b>Olá {primeiro-nome}</b>'));
     }
 
+    public function test_rich_text_fields_preserve_allowed_html_and_strip_script_tags() {
+        foreach (['privacy_policy_text', 'no_payment_methods_message'] as $key) {
+            $this->assertSame('<strong>Aviso</strong>alert(1)', SettingsSchema::sanitize_setting($key, '<strong>Aviso</strong><script>alert(1)</script>'));
+        }
+    }
+
     public function test_sanitize_all_settings_fills_missing_defaults() {
         $partial = [
             'header_text'     => 'Meu Checkout Novo',

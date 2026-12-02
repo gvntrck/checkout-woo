@@ -94,6 +94,7 @@ if ( $bump_product && $cart ) {
 
     <!-- Form de Checkout do WooCommerce -->
     <form name="checkout" method="post" class="checkout woocommerce-checkout gvn-form" action="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '' ); ?>" enctype="multipart/form-data">
+        <input type="hidden" name="gvn_payment_dirty" value="0" />
 
         <div class="gvn-grid">
 

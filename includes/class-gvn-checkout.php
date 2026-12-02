@@ -515,6 +515,13 @@ class GVN_Checkout {
         $fragments['#gvn-order-items']  = $this->render_order_items_fragment();
         $fragments['#gvn-order-totals'] = $this->render_order_totals_fragment();
 
+        // Re-renderiza gateways (parcelas/disponibilidade seguem o total) apenas
+        // enquanto o cliente não digitou nos campos do gateway; depois disso a
+        // substituição apagaria dados/tokenização em andamento.
+        if ( ! $this->payment_fields_touched() ) {
+            $fragments['#payment'] = $this->render_payment_methods_fragment();
+        }
+
         // Exclusivos do layout split / cupom: só existem no DOM quando o layout
         // correspondente está ativo; replaceWith em seletor ausente é no-op.
         $fragments['#gvn-split-headline-total'] = $this->render_split_headline_fragment();
@@ -621,6 +628,24 @@ class GVN_Checkout {
         </div>
         <?php
         return ob_get_clean();
+    }
+
+    /**
+     * Indica se o cliente já interagiu com os campos do gateway nesta requisição
+     * de update_order_review (flag viajante no post_data serializado do form).
+     *
+     * @return bool
+     */
+    private function payment_fields_touched() {
+        $post_data = isset( $_POST['post_data'] ) && is_string( $_POST['post_data'] ) ? wp_unslash( $_POST['post_data'] ) : '';
+        if ( '' === $post_data ) {
+            return false;
+        }
+
+        $parsed = array();
+        parse_str( $post_data, $parsed );
+
+        return isset( $parsed['gvn_payment_dirty'] ) && '1' === $parsed['gvn_payment_dirty'];
     }
 
     /**

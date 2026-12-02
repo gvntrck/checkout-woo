@@ -92,6 +92,7 @@ $split_plan_label = '' !== $first_name ? $first_name : __( 'Resumo do pedido', '
     <?php do_action( 'woocommerce_before_checkout_form', $checkout ); ?>
 
     <form name="checkout" method="post" class="checkout woocommerce-checkout gvn-form gvn-split__form" action="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '' ); ?>" enctype="multipart/form-data">
+        <input type="hidden" name="gvn_payment_dirty" value="0" />
 
         <div class="gvn-split">
 

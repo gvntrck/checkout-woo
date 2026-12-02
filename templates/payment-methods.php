@@ -19,7 +19,7 @@ if ( ! isset( $available_gateways[ $chosen_gateway ] ) && ! empty( $available_ga
     $chosen_gateway = (string) reset( $gateway_ids );
 }
 ?>
-<div class="gvn-gateways woocommerce-checkout-payment" id="payment">
+<div class="gvn-gateways" id="payment">
     <?php if ( ! empty( $available_gateways ) ) : ?>
         <div class="gvn-gateways__list">
             <?php foreach ( $available_gateways as $gateway_id => $gateway ) : ?>

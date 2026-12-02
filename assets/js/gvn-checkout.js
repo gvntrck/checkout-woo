@@ -12,6 +12,7 @@
             this.bindCoupon();
             this.bindGateways();
             this.bindOrderBump();
+            this.bindPaymentDirtyFlag();
             this.bindMasks();
             this.bindConditionalFields();
             this.bindPersonTypeDependencies();
@@ -253,6 +254,17 @@
                 $gateway.addClass('gvn-gateway--active');
                 self.showGatewayFields($gateway.data('gateway'));
                 self.refreshConditionalFields();
+            });
+        },
+
+        /**
+         * Marca o form quando o cliente interage com os campos do gateway.
+         * A flag viaja no post_data do update_order_review e impede que o
+         * servidor substitua o bloco de pagamento com dados/tokenizacao digitados.
+         */
+        bindPaymentDirtyFlag: function () {
+            $(document).on('input change keydown', '.gvn-gateway-fields input, .gvn-gateway-fields select, .gvn-gateway-fields textarea', function () {
+                $('input[name="gvn_payment_dirty"]').val('1');
             });
         },
 

@@ -210,12 +210,41 @@ class CheckoutHooksTest extends TestCase {
         $this->assertStringNotContainsString('class="gvn-header"', $html);
     }
 
-    public function test_checkout_fragments_do_not_replace_payment_gateway_fields(): void {
+    public function test_checkout_fragments_include_fresh_payment_block_when_fields_untouched(): void {
+        $_POST = [];
         $fragments = \GVN_Checkout::get_instance()->refresh_checkout_fragments([]);
 
         $this->assertArrayHasKey('#gvn-order-items', $fragments);
         $this->assertArrayHasKey('#gvn-order-totals', $fragments);
-        $this->assertArrayNotHasKey('#payment', $fragments);
+        $this->assertArrayHasKey('#payment', $fragments, 'Bloco de pagamento deve ser re-renderizado quando o cliente ainda nao digitou nos campos do gateway.');
+        $this->assertStringContainsString('id="payment"', $fragments['#payment']);
+        $this->assertStringContainsString('name="payment_method"', $fragments['#payment']);
+    }
+
+    public function test_checkout_fragments_preserve_payment_block_when_fields_touched(): void {
+        $_POST['post_data'] = 'billing_first_name=Ana&gvn_payment_dirty=1';
+        $fragments = \GVN_Checkout::get_instance()->refresh_checkout_fragments([]);
+        unset($_POST['post_data']);
+
+        $this->assertArrayNotHasKey('#payment', $fragments, 'Bloco de pagamento nao deve ser substituido depois que o cliente digitou nos campos do gateway.');
+    }
+
+    public function test_checkout_fragments_include_payment_block_when_dirty_flag_is_zero(): void {
+        $_POST['post_data'] = 'gvn_payment_dirty=0';
+        $fragments = \GVN_Checkout::get_instance()->refresh_checkout_fragments([]);
+        unset($_POST['post_data']);
+
+        $this->assertArrayHasKey('#payment', $fragments);
+    }
+
+    public function test_templates_render_payment_dirty_flag_input(): void {
+        foreach (['templates/checkout-template.php', 'templates/checkout/layout-split.php'] as $template) {
+            $checkout = WC()->checkout();
+            ob_start();
+            include GVN_CHECKOUT_PLUGIN_DIR . $template;
+            $html = ob_get_clean();
+            $this->assertStringContainsString('name="gvn_payment_dirty"', $html, $template . ' deve carregar a flag de protecao dos campos de pagamento.');
+        }
     }
 
     public function test_remove_coupon_returns_error_when_coupon_was_not_applied(): void {

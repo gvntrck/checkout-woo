@@ -1236,7 +1236,7 @@ body.gvn-checkout-isolated.gvn-checkout-expand-content .wp-block-post-content:ha
 .gvn-checkout .woocommerce-error,
 .gvn-checkout .woocommerce-message,
 .gvn-checkout .woocommerce-info {
-    padding: 1rem 1.25rem;
+    padding: 1rem 1.25rem 1rem 3.5em;
     margin-bottom: 1.25rem;
     border-radius: 0.625rem;
     font-size: calc(14px * var(--gvn-font-scale, 1));
@@ -1249,7 +1249,6 @@ body.gvn-checkout-isolated.gvn-checkout-expand-content .wp-block-post-content:ha
     background: #fef2f2;
     border: 1px solid #fecaca;
     color: #991b1b;
-    padding-left: 3rem;
 }
 
 .gvn-checkout .woocommerce-message {

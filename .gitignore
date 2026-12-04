@@ -25,3 +25,4 @@ Thumbs.db
 /coverage/
 .phpcs-cache
 /pagbank-connect
+/temp/

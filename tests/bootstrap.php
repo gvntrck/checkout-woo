@@ -778,6 +778,9 @@ if (!class_exists('Mock_WC_Product')) {
         private $purchasable = true;
         private $in_stock = true;
         public $type = 'simple';
+        public $stock_quantity = null;
+        public $sold_individually = false;
+        public $stock_id = null;
 
         public function __construct($id = 1, $name = 'Produto Teste', $price = '99.00') {
             $this->id = $id;
@@ -794,6 +797,11 @@ if (!class_exists('Mock_WC_Product')) {
         public function set_purchasable($val) { $this->purchasable = (bool) $val; }
         public function is_in_stock() { return $this->in_stock; }
         public function set_in_stock($val) { $this->in_stock = (bool) $val; }
+        public function is_sold_individually() { return $this->sold_individually; }
+        public function get_min_purchase_quantity() { return 1; }
+        public function get_max_purchase_quantity() { return $this->sold_individually ? 1 : ($this->stock_quantity ?? -1); }
+        public function get_stock_managed_by_id() { return $this->stock_id ?? $this->id; }
+        public function has_enough_stock($quantity) { return null === $this->stock_quantity || $quantity <= $this->stock_quantity; }
     }
 }
 
@@ -855,6 +863,14 @@ if (!class_exists('Mock_WC_Cart')) {
         }
         public function get_cart_item($key) {
             return $this->items[$key] ?? [];
+        }
+        public function get_cart_item_quantities() {
+            $quantities = [];
+            foreach ($this->items as $item) {
+                $id = $item['data']->get_stock_managed_by_id();
+                $quantities[$id] = ($quantities[$id] ?? 0) + $item['quantity'];
+            }
+            return $quantities;
         }
         public function set_quantity($key, $quantity, $refresh_totals = true) {
             if (!isset($this->items[$key])) return false;

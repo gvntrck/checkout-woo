@@ -104,6 +104,7 @@
                     $optionsCol.slideUp(200);
                 }
                 $row.find('.gvn-field-col--html').toggle($(this).val() === 'html');
+                $row.find('.gvn-field-col--quantity').toggle($(this).val() === 'quantity');
                 $row.find('.gvn-field-col--input-only').toggle($(this).val() !== 'html');
             });
 
@@ -353,6 +354,9 @@
                 '        <label>Conteúdo HTML</label>' +
                 '        <textarea class="gvn-field-html-input" rows="6" placeholder="<p>Seu texto aqui</p>">' + this.escHtml(field.html_content || '') + '</textarea>' +
                 '      </div>' +
+                '      <div class="gvn-field-col gvn-field-col--quantity" style="' + (field.type !== 'quantity' ? 'display:none;' : '') + 'grid-column: 1 / -1;">' +
+                '        <p>Atualiza a quantidade e o total automaticamente, com um controle por produto (exceto order bump). Desative “Apenas o último produto” para vender várias vagas. Os participantes acompanham a quantidade quando o recurso estiver ativo. Não usa máscara nem placeholder.</p>' +
+                '      </div>' +
                 '      <div class="gvn-field-col gvn-field-col--input-only" style="' + (field.type === 'html' ? 'display:none;' : '') + '">' +
                 '        <label><input type="checkbox" class="gvn-field-required" ' + requiredChecked + ' /> Obrigatório</label>' +
                 '      </div>' +
@@ -365,7 +369,7 @@
         getTypeOptions: function (selected) {
             var types = {
                 'text': 'Texto', 'email': 'E-mail', 'tel': 'Telefone',
-                'number': 'Número', 'textarea': 'Área de texto',
+                'number': 'Número', 'quantity': 'Quantidade de vagas / unidades', 'textarea': 'Área de texto',
                 'select': 'Seleção', 'radio': 'Radio button', 'checkbox': 'Checkbox', 'date': 'Data', 'password': 'Senha', 'html': 'HTML'
             };
             var html = '';

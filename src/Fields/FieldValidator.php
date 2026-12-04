@@ -21,7 +21,7 @@ class FieldValidator {
         $validation_errors = [];
 
         foreach ($fields as $field) {
-            if (($field['type'] ?? '') === 'html') {
+            if (in_array($field['type'] ?? '', ['html', 'quantity'], true)) {
                 continue;
             }
             if (empty($field['enabled'])) {

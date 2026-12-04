@@ -12,6 +12,7 @@
             this.bindCoupon();
             this.bindGateways();
             this.bindOrderBump();
+            this.bindQuantities();
             this.bindPaymentDirtyFlag();
             this.bindMasks();
             this.bindConditionalFields();
@@ -21,6 +22,30 @@
             this.syncFieldGroups();
             $(document.body).on('updated_checkout', this.syncFieldGroups);
             this.showFirstGatewayFields();
+        },
+
+        bindQuantities: function () {
+            var submitted = {};
+            $(document.body).on('change', '.gvn-quantity', function () {
+                if (!this.disabled && this.checkValidity()) {
+                    // Mirror repeated quantity fields without changing unrelated products.
+                    var key = this.dataset.cartKey, value = this.value;
+                    $('.gvn-quantity').filter(function () { return this.dataset.cartKey === key; }).val(value);
+                    $(document.body).trigger('update_checkout');
+                }
+            });
+            $(document.body).on('update_checkout', function () {
+                $('.gvn-quantity').each(function () { submitted[this.name] = this.value; });
+            });
+            $(document.body).on('updated_checkout', function () {
+                var quantities = $('#gvn-quantity-state').data('quantities') || {};
+                $('.gvn-quantity').each(function () {
+                    // Do not overwrite a newer edit while an older request was in flight.
+                    if (!this.disabled && this.value === submitted[this.name] && quantities[this.dataset.cartKey] !== undefined) {
+                        this.value = quantities[this.dataset.cartKey];
+                    }
+                });
+            });
         },
 
         syncFieldGroups: function () {
@@ -533,6 +558,7 @@
                 // Reabilita o envio e restaura o required se configurado.
                 var $shownInput = $field.find('input, select, textarea');
                 $shownInput.prop('disabled', false);
+                $shownInput.filter('.gvn-quantity').prop('required', true);
                 if ($field.data('required') === 1 || $field.data('required') === '1') {
                     $shownInput.prop('required', true);
                 }
@@ -552,7 +578,7 @@
                 if ($input.is(':checkbox') || $input.is(':radio')) {
                     $input.prop('checked', false);
                 } else {
-                    $input.val('');
+                    $input.not('.gvn-quantity').val('');
                 }
                 $input.trigger('change');
             }

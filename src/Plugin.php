@@ -95,6 +95,7 @@ final class Plugin {
         $this->modules['order_bump']          = \GVN_Order_Bump::get_instance();
         $this->modules['address_validation']  = \GVN_Address_Validation::get_instance();
         $this->modules['participants']        = new \GVN\Checkout\Checkout\Participants();
+        $this->modules['quantity_field']      = new \GVN\Checkout\Checkout\QuantityField();
 
         // Carrega módulo administrativo apenas no contexto admin ou AJAX.
         if (is_admin() || wp_doing_ajax()) {

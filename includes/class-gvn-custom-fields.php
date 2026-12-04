@@ -580,7 +580,7 @@ class GVN_Custom_Fields {
                 'position'       => $index + 1,
                 'placeholder'    => sanitize_text_field( isset( $field['placeholder'] ) ? $field['placeholder'] : '' ),
                 'enabled'        => ! empty( $field['enabled'] ),
-                'mask'           => in_array( $mask, $valid_masks, true ) ? $mask : '',
+                'mask'           => 'quantity' !== $type && in_array( $mask, $valid_masks, true ) ? $mask : '',
                 'is_default'     => ! empty( $field['is_default'] ),
                 'is_woo_default' => ! empty( $field['is_woo_default'] ),
                 'options'        => sanitize_textarea_field( $options_raw ),
@@ -688,7 +688,7 @@ class GVN_Custom_Fields {
         $registered_keys = array();
 
         foreach ( $fields as $field ) {
-            if ( 'html' === $field['type'] ) {
+            if ( in_array( $field['type'], array( 'html', 'quantity' ), true ) ) {
                 continue;
             }
             $key            = $field['key'];
@@ -1068,6 +1068,7 @@ class GVN_Custom_Fields {
             'email'    => 'E-mail',
             'tel'      => 'Telefone',
             'number'   => 'Número',
+            'quantity' => 'Quantidade de vagas / unidades',
             'textarea' => 'Área de texto',
             'select'   => 'Seleção',
             'radio'    => 'Radio button',

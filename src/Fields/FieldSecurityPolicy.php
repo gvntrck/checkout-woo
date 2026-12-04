@@ -15,6 +15,7 @@ class FieldSecurityPolicy {
         'email',
         'tel',
         'number',
+        'quantity',
         'textarea',
         'select',
         'radio',
@@ -160,7 +161,7 @@ class FieldSecurityPolicy {
      * @return bool
      */
     public static function is_persistable_custom_field(array $field): bool {
-        if (($field['type'] ?? '') === 'html') {
+        if (in_array($field['type'] ?? '', ['html', 'quantity'], true)) {
             return false;
         }
         if (empty($field['enabled'])) {

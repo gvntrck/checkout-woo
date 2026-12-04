@@ -79,6 +79,14 @@ Os valores vêm das APIs nativas do WooCommerce, são exibidos como texto seguro
 
 Na seção **Textos da Página de Obrigado**, também ficam disponíveis `{primeiro-nome}`, `{numero-pedido}` e `{metodo-pagamento}`. É possível personalizar as mensagens de sucesso, falha e pedido não encontrado, os títulos dos cards e os botões de navegação, preservando as instruções e hooks oficiais dos gateways.
 
+### 4. Alterar a quantidade de vagas no formulário
+
+Em **GVN Checkout > Campos do Formulário**, adicione um campo, escolha o tipo **Quantidade de vagas / unidades**, defina o rótulo (por exemplo, “Quantas vagas deseja?”), posicione e salve.
+
+O controle usa a quantidade atual do carrinho e atualiza o resumo e o total ao alterar o valor, nos layouts clássico e split. Havendo vários produtos, exibe um controle identificado por produto; order bumps não são incluídos. O mínimo é uma unidade, respeitando estoque, venda individual e validações de quantidade. Para remover um produto, use o link **Editar carrinho**.
+
+Desative **Apenas o último produto** para permitir várias unidades. Se **Participantes / Alunos** estiver ativo para o curso, os campos dos participantes acompanham a quantidade e preservam os dados já digitados. A quantidade é salva nos itens do pedido, não como um campo de cobrança adicional.
+
 ---
 
 ## Referência da superfície pública atual (baseline F0.3)

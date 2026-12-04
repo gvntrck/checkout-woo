@@ -901,6 +901,9 @@ class GVN_Admin {
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
+                                <div class="gvn-field-col gvn-field-col--quantity" style="<?php echo 'quantity' !== $field['type'] ? 'display:none;' : ''; ?>grid-column: 1 / -1;">
+                                    <p><?php esc_html_e( 'Atualiza a quantidade e o total automaticamente, com um controle por produto (exceto order bump). Desative “Apenas o último produto” para vender várias vagas. Os participantes acompanham a quantidade quando o recurso estiver ativo. Não usa máscara nem placeholder.', 'gvn-checkout' ); ?></p>
+                                </div>
                                 <div class="gvn-field-col gvn-field-col--input-only" style="<?php echo 'html' === $field['type'] ? 'display:none;' : ''; ?>">
                                     <label><?php esc_html_e( 'Máscara', 'gvn-checkout' ); ?></label>
                                     <select class="gvn-field-mask-select">

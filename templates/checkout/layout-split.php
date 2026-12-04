@@ -93,6 +93,7 @@ $split_plan_label = '' !== $first_name ? $first_name : __( 'Resumo do pedido', '
 
     <form name="checkout" method="post" class="checkout woocommerce-checkout gvn-form gvn-split__form" action="<?php echo esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '' ); ?>" enctype="multipart/form-data">
         <input type="hidden" name="gvn_payment_dirty" value="0" />
+        <?php echo \GVN\Checkout\Checkout\QuantityField::state_html(); ?>
 
         <div class="gvn-split">
 
@@ -148,6 +149,8 @@ $split_plan_label = '' !== $first_name ? $first_name : __( 'Resumo do pedido', '
                                 <div class="gvn-field <?php echo esc_attr( $width_class ); ?><?php echo $has_conditions ? ' gvn-field--conditional' : ''; ?>" data-gvn-step="<?php echo esc_attr( isset( $gvn_field['step_id'] ) ? $gvn_field['step_id'] : 'dados-pessoais' ); ?>" data-field-key="<?php echo $f_key; ?>" data-mask="<?php echo esc_attr( $f_mask ); ?>"<?php if ( $has_conditions ) : ?> data-conditions="<?php echo esc_attr( wp_json_encode( $f_conditions ) ); ?>" data-required="<?php echo $f_orig_required ? '1' : '0'; ?>"<?php endif; ?>>
                                     <?php if ( 'html' === $f_type ) : ?>
                                         <div class="gvn-field__html"><?php echo wp_kses_post( isset( $gvn_field['html_content'] ) ? $gvn_field['html_content'] : '' ); ?></div>
+                                    <?php elseif ( 'quantity' === $f_type ) : ?>
+                                        <?php \GVN\Checkout\Checkout\QuantityField::render( $gvn_field, $f_id ); ?>
                                     <?php else : ?>
                                     <label class="gvn-field__label<?php echo 'checkbox' === $f_type ? ' gvn-field__label--checkbox' : ''; ?>" for="<?php echo $f_id_attr; ?>">
                                         <?php if ( 'checkbox' === $f_type ) : ?><input type="checkbox" class="gvn-field__input gvn-field__checkbox" name="<?php echo $f_key; ?>" id="<?php echo $f_id_attr; ?>" value="1" <?php checked( $f_raw_value, '1' ); ?> <?php echo $f_required ? 'required' : ''; ?> /><?php endif; ?>

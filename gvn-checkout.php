@@ -4,7 +4,7 @@
  * Plugin URI: https://github.com/gvntrck/checkout-woo
  * Description: Checkout personalizado e otimizado para WooCommerce com layout moderno, order bump e configurações avançadas.
  * Version: 1.16.48
- * Author: GVN Track
+ * Author: Giovani Tureck
  * Author URI: https://projetoalfa.org
  * License: GPL-2.0+
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html

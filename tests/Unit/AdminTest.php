@@ -255,16 +255,20 @@ class AdminTest extends TestCase {
         $_GET['subtab'] = 'compatibility';
         $_POST['gvn_checkout_isolated_checkout_enabled'] = 'yes';
         $_POST['gvn_checkout_isolated_checkout_container'] = 'article';
+        $_POST['gvn_checkout_summary_offset'] = '80';
         GVN_Admin::get_instance()->save_settings();
 
         $this->assertSame('yes', SettingsRepository::get('isolated_checkout_enabled'));
         $this->assertSame('article', SettingsRepository::get('isolated_checkout_container'));
         $this->assertSame('Header preservado', SettingsRepository::get('header_text'));
         $this->assertSame('article', $wp_mock_options[SettingsRepository::OPTION_SETTINGS]['isolated_checkout_container']);
+        $this->assertSame(80, SettingsRepository::get('summary_offset'));
 
         $_POST['gvn_checkout_isolated_checkout_enabled'] = 'no';
+        $_POST['gvn_checkout_summary_offset'] = '-10';
         GVN_Admin::get_instance()->save_settings();
         $this->assertSame('no', SettingsRepository::get('isolated_checkout_enabled'));
+        $this->assertSame(0, SettingsRepository::get('summary_offset'));
     }
 
     public function test_save_compatibility_denies_unauthorized_users(): void {

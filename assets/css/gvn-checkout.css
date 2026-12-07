@@ -238,7 +238,7 @@ body.gvn-checkout-isolated.gvn-checkout-expand-content .wp-block-post-content:ha
         grid-area: sidebar;
         width: 100%;
         position: sticky;
-        top: 1.5rem;
+        top: calc(1.5rem + var(--gvn-summary-offset, 0px));
     }
 }
 

@@ -30,6 +30,37 @@ const fixtures = [
     { name: 'FSE', container: 'content', html: `<div class="wp-site-blocks is-layout-constrained">${header}${banner}<main><div data-container class="wp-block-post-content is-layout-constrained">${checkout}<p data-protected>Conteúdo vizinho</p></div></main>${footer}</div>${other}` },
 ];
 
+test('resumo fixo respeita o cabeçalho no desktop', { skip: !process.env.GVN_PLAYWRIGHT_PATH && 'Defina GVN_PLAYWRIGHT_PATH para usar Playwright já instalado.' }, async () => {
+    const { chromium } = require(process.env.GVN_PLAYWRIGHT_PATH);
+    const browser = await chromium.launch({ headless: true, executablePath: process.env.GVN_CHROMIUM_PATH });
+    try {
+        const page = await browser.newPage();
+        const styles = `${themeCss}
+            html { font-size: 16px; }
+            header { position: fixed; inset: 0 0 auto; height: 80px; }
+            .gvn-col-main-details { min-height: 1500px; }
+        `;
+        for (const [width, offset, position, top] of [
+            [1280, '', 'sticky', '24px'],
+            [1280, '--gvn-summary-offset: 80px;', 'sticky', '104px'],
+            [768, '--gvn-summary-offset: 80px;', 'static', 'auto'],
+        ]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.setContent(`<style>${styles}</style><style>${css}\n.gvn-checkout { ${offset} }</style>${header}${checkout}`);
+            const [summary] = await page.locator('.gvn-col-sidebar').evaluateAll(([node]) => {
+                window.scrollTo(0, 250);
+                const style = getComputedStyle(node);
+                return [{ position: style.position, top: style.top, y: node.getBoundingClientRect().top }];
+            });
+            assert.equal(summary.position, position);
+            assert.equal(summary.top, top);
+            if (position === 'sticky') assert.equal(summary.y, parseInt(top, 10));
+        }
+    } finally {
+        await browser.close();
+    }
+});
+
 for (const fixture of fixtures) {
     test(`largura e isolamento: ${fixture.name}`, { skip: !process.env.GVN_PLAYWRIGHT_PATH && 'Defina GVN_PLAYWRIGHT_PATH para usar Playwright já instalado.' }, async () => {
         const { chromium } = require(process.env.GVN_PLAYWRIGHT_PATH);

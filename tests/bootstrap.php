@@ -726,6 +726,12 @@ if (!function_exists('woocommerce_admin_fields')) {
     }
 }
 
+if (!function_exists('wc_get_cart_url')) {
+    function wc_get_cart_url() {
+        return 'https://example.com/cart/';
+    }
+}
+
 if (!function_exists('woocommerce_update_options')) {
     function woocommerce_update_options($options) {
         foreach ($options as $opt) {
@@ -791,6 +797,7 @@ if (!class_exists('Mock_WC_Product')) {
         public function get_id() { return $this->id; }
         public function is_type($type) { return $this->type === $type; }
         public function get_name() { return $this->name; }
+        public function get_formatted_name() { return $this->get_name(); }
         public function get_price() { return $this->price; }
         public function set_price($price) { $this->price = (string) $price; }
         public function is_purchasable() { return $this->purchasable; }

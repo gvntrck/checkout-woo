@@ -132,11 +132,13 @@ class AssetsTest extends TestCase {
         $post = (object) [ 'post_content' => '[gvn-checkout]' ];
         update_option('gvn_checkout_typography_preset', 'compact');
         update_option('gvn_checkout_font_size_label', '13.5');
+        update_option('gvn_checkout_summary_offset', '80');
 
         GVN_Checkout::get_instance()->enqueue_assets();
 
         $inline_css = implode("\n", $wp_mock_inline_styles['gvn-checkout-css']);
         $this->assertStringContainsString('--gvn-font-scale: 0.875;', $inline_css);
         $this->assertStringContainsString('font-size: 13.5px !important;', $inline_css);
+        $this->assertStringContainsString('--gvn-summary-offset: 80px;', $inline_css);
     }
 }

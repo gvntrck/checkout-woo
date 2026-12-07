@@ -28,6 +28,7 @@ final class Uninstaller
             'gvn_checkout_field_groups',
             SettingsRepository::OPTION_SCHEMA_VERSION,
             'gvn_checkout_default_fields_config',
+            'gvn_checkout_participants_show_cart_link',
             'gvn_checkout_version',
             'gvn_checkout_migrated_from_legacy',
             'gvn_checkout_migration_in_progress',

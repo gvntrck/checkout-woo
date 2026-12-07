@@ -262,6 +262,24 @@ class ParticipantsTest extends TestCase {
         }
     }
 
+    public function test_cart_link_can_be_hidden_without_hiding_participant_fields(): void {
+        $module = $this->enable();
+        WC()->cart->add_to_cart(1);
+        $link_text = 'Alterar quantidade de vagas no carrinho';
+        $this->assertStringContainsString($link_text, $module->html());
+
+        $_GET['subtab'] = 'participants';
+        $_POST = [
+            '_wpnonce' => 'mock_nonce_woocommerce-settings',
+            Participants::PREFIX . 'show_cart_link' => 'no',
+        ];
+        \GVN_Admin::get_instance()->save_settings();
+
+        $html = $module->fragments([])['#gvn-participants'];
+        $this->assertStringNotContainsString($link_text, $html);
+        $this->assertStringContainsString('data-participant-field="name"', $html);
+    }
+
     public function test_admin_save_is_nonce_and_capability_protected_and_preserves_existing_settings(): void {
         $_GET['subtab'] = 'participants';
         update_option('gvn_checkout_button_text', 'Não alterar');

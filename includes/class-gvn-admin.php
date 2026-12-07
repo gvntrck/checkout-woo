@@ -139,7 +139,7 @@ class GVN_Admin {
             array(
                 'title' => __( 'Compatibilidade com o tema', 'gvn-checkout' ),
                 'type'  => 'title',
-                'desc'  => __( 'Use estas opções quando a expansão de largura do checkout interferir na estrutura do tema. Desativado mantém o comportamento atual dos sites.', 'gvn-checkout' ),
+                'desc'  => __( 'Ajuste a largura do checkout e a posição do resumo do pedido conforme o seu tema.', 'gvn-checkout' ),
                 'id'    => 'gvn_checkout_compatibility_section',
             ),
             array(
@@ -160,6 +160,14 @@ class GVN_Admin {
                     'content' => __( 'Conteúdo da página (.entry-content / FSE)', 'gvn-checkout' ),
                 ),
                 'desc' => __( 'Aplicado somente com Conteúdo isolado ativo. Se o checkout ficar estreito, escolha o contêiner de conteúdo que o limita. Outros elementos dentro desse contêiner também podem ganhar largura; não escolha um contêiner que inclua banners ou outros elementos do tema. Limites do Elementor e de outros ancestrais são preservados.', 'gvn-checkout' ),
+            ),
+            array(
+                'title'             => __( 'Distância extra do resumo do pedido (px)', 'gvn-checkout' ),
+                'id'                => 'gvn_checkout_summary_offset',
+                'type'              => 'number',
+                'default'           => 0,
+                'custom_attributes' => array( 'min' => '0', 'step' => '1' ),
+                'desc'              => __( 'No layout Clássico, informe a altura do cabeçalho fixo do tema (por exemplo, 80 px) para que o resumo fique abaixo dele ao rolar no desktop. Use 0 para manter a posição padrão.', 'gvn-checkout' ),
             ),
             array(
                 'type' => 'sectionend',

@@ -44,6 +44,8 @@ final class Participants {
                 'custom_attributes' => ['data-action' => 'woocommerce_json_search_products_and_variations', 'data-placeholder' => __('Busque pelo nome do curso', 'gvn-checkout')],
                 'desc' => __('Selecionar o produto pai inclui todas as suas variações. Order bumps não geram participantes.', 'gvn-checkout')],
             ['type' => 'checkbox', 'id' => self::PREFIX . 'buyer', 'default' => 'yes', 'title' => __('Comprador também é aluno', 'gvn-checkout'), 'desc' => __('Permitir usar os dados do comprador na primeira vaga de cada curso.', 'gvn-checkout')],
+            ['type' => 'checkbox', 'id' => self::PREFIX . 'show_cart_link', 'default' => 'yes', 'title' => __('Exibir link para alterar vagas no carrinho', 'gvn-checkout'),
+                'desc' => __('Mostrar o link na seção de participantes do checkout.', 'gvn-checkout')],
             ['type' => 'checkbox', 'id' => self::PREFIX . 'alert_enabled', 'default' => 'no', 'title' => __('Alerta por e-mail', 'gvn-checkout'),
                 'desc' => __('Avisar quando o pedido incluir alunos além do comprador ou somente terceiros. Enviado em segundo plano após criar o pedido, sem confirmar pagamento. Falhas no envio não bloqueiam a compra.', 'gvn-checkout')],
             ['type' => 'email', 'id' => self::PREFIX . 'alert_email', 'default' => '', 'title' => __('E-mail para receber o alerta', 'gvn-checkout'),
@@ -181,7 +183,7 @@ final class Participants {
         <section id="gvn-participants" class="gvn-participants" aria-labelledby="gvn-participants-title">
             <h3 id="gvn-participants-title" class="gvn-section__title"><?php esc_html_e('Informações dos participantes', 'gvn-checkout'); ?></h3>
             <p><?php esc_html_e('Informe os dados de quem fará o curso. Cada unidade comprada corresponde a uma vaga.', 'gvn-checkout'); ?></p>
-            <?php if (function_exists('wc_get_cart_url')) : ?>
+            <?php if (get_option(self::PREFIX . 'show_cart_link', 'yes') === 'yes' && function_exists('wc_get_cart_url')) : ?>
                 <p><a href="<?php echo esc_url(wc_get_cart_url()); ?>"><?php esc_html_e('Alterar quantidade de vagas no carrinho', 'gvn-checkout'); ?></a></p>
             <?php endif; ?>
             <?php wp_nonce_field('gvn_participants', 'gvn_participants_nonce', false); ?>

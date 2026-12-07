@@ -260,6 +260,10 @@ class GVN_Checkout {
             $luminance = 0.2126 * $rgb[0] + 0.7152 * $rgb[1] + 0.0722 * $rgb[2];
             $custom_css .= "\n.gvn-navigation-plugin .gvn-checkout { --gvn-navigation-text: " . ( $luminance > 0.179 ? '#000000' : '#ffffff' ) . '; }';
         }
+        $summary_offset = (int) $get_setting( 'summary_offset', 0 );
+        if ( $summary_offset > 0 ) {
+            $custom_css .= "\n.gvn-checkout { --gvn-summary-offset: {$summary_offset}px; }";
+        }
         wp_add_inline_style( 'gvn-checkout-css', $custom_css );
     }
 

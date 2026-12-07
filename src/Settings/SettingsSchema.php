@@ -19,6 +19,7 @@ class SettingsSchema {
             'checkout_layout'         => 'classic',
             'isolated_checkout_enabled' => 'no',
             'isolated_checkout_container' => 'none',
+            'summary_offset'          => 0,
             'header_enabled'          => 'yes',
             'header_text'             => 'EFEAD - Conectando Saberes',
             'header_badge_text'       => 'COMPRA SEGURA',
@@ -273,6 +274,9 @@ class SettingsSchema {
             case 'isolated_checkout_container':
                 $container = sanitize_key( (string) $value );
                 return in_array( $container, array( 'none', 'article', 'content' ), true ) ? $container : $fallback;
+
+            case 'summary_offset':
+                return filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) ?: $fallback;
 
             case 'navigation_button_style':
                 return in_array( $value, array( 'theme', 'plugin' ), true ) ? $value : $fallback;

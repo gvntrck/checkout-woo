@@ -5,8 +5,8 @@ const { execFileSync } = require('node:child_process');
 const test = require('node:test');
 
 const root = path.join(__dirname, '..');
-const fixture = (layout, count = 1) => execFileSync(process.platform === 'win32' ? 'wsl' : 'php',
-    [...(process.platform === 'win32' ? ['php'] : []), 'tests/fixtures/quantity.php', layout, String(count)],
+const fixture = (layout, count = 1, courses = '') => execFileSync(process.platform === 'win32' ? 'wsl' : 'php',
+    [...(process.platform === 'win32' ? ['php'] : []), 'tests/fixtures/quantity.php', layout, String(count), courses],
     { cwd: root, encoding: 'utf8' });
 
 test('quantity changes request checkout refresh; totals and participants stay in sync in both layouts', {
@@ -21,7 +21,7 @@ test('quantity changes request checkout refresh; totals and participants stay in
         const styles = ['gvn-checkout.css', 'gvn-checkout-layout-split.css', 'gvn-participants.css']
             .map(file => fs.readFileSync(path.join(root, 'assets/css', file), 'utf8')).join('\n');
         for (const layout of ['classic', 'split']) {
-            await page.setContent(`<style>${styles}</style>${fixture(layout)}`);
+            await page.setContent(`<style>${styles}</style>${fixture(layout, 1, 'two-courses')}`);
             await page.addScriptTag({ path: path.join(root, 'vendor/phpunit/php-code-coverage/src/Report/Html/Renderer/Template/js/jquery.min.js') });
             await page.evaluate(() => {
                 window.gvn_checkout_params = {};
@@ -31,11 +31,15 @@ test('quantity changes request checkout refresh; totals and participants stay in
             await page.addScriptTag({ path: path.join(root, 'assets/js/gvn-checkout.js') });
             await page.addScriptTag({ path: path.join(root, 'assets/js/gvn-participants.js') });
             await page.waitForFunction(() => window.jQuery && jQuery.isReady);
-            const input = page.locator('.gvn-quantity');
+            const inputs = page.locator('.gvn-quantity');
+            const input = inputs.first();
             assert.equal(await input.inputValue(), '1');
             await input.fill('3');
-            await input.dispatchEvent('change');
+            await input.evaluate(node => node.blur());
             assert.equal(await page.evaluate(() => window.quantityUpdates), 1);
+            await inputs.last().fill('0');
+            await inputs.last().evaluate(node => node.blur());
+            assert.equal(await page.evaluate(() => window.quantityUpdates), 2);
             const refreshed = fixture(layout, 3);
             await page.evaluate(html => {
                 const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -45,6 +49,9 @@ test('quantity changes request checkout refresh; totals and participants stay in
                 }
                 jQuery(document.body).trigger('updated_checkout');
             }, refreshed);
+            assert.equal(await inputs.count(), 1);
+            assert.equal(await page.locator('.gvn-quantity-row label').count(), 1);
+            assert.equal(await input.getAttribute('min'), '1');
             assert.equal(await input.inputValue(), '3');
             assert.equal(await page.locator('.gvn-participants__person').count(), 3);
             assert.match(await page.locator('#gvn-order-items').innerText(), /× 3/);
@@ -67,7 +74,8 @@ test('quantity changes request checkout refresh; totals and participants stay in
             const before = await page.evaluate(() => window.quantityUpdates);
             await input.dispatchEvent('change');
             assert.equal(await page.evaluate(() => window.quantityUpdates), before);
-            await input.fill('3');
+            assert.equal(await input.inputValue(), '3');
+            assert.match(await page.locator('.gvn-quantity-row [role="status"]').innerText(), /Mantenha pelo menos um curso/);
             for (const width of [320, 390, 768, 1280]) {
                 await page.setViewportSize({ width, height: 1000 });
                 assert.equal(await input.evaluate(node => {

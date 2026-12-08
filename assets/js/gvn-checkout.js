@@ -26,23 +26,49 @@
 
         bindQuantities: function () {
             var submitted = {};
+            function showQuantityMessage(input, message) {
+                document.getElementById(input.getAttribute('aria-describedby')).textContent = message;
+            }
             $(document.body).on('change', '.gvn-quantity', function () {
-                if (!this.disabled && this.checkValidity()) {
-                    // Mirror repeated quantity fields without changing unrelated products.
-                    var key = this.dataset.cartKey, value = this.value;
-                    $('.gvn-quantity').filter(function () { return this.dataset.cartKey === key; }).val(value);
-                    $(document.body).trigger('update_checkout');
+                if (this.disabled || this.readOnly) return;
+                var $state = $('#gvn-quantity-state');
+                var quantities = $state.data('quantities') || {};
+                var key = this.dataset.cartKey;
+                var value = this.value;
+                var isZero = this.valueAsNumber === 0;
+                var $matching = $('.gvn-quantity').filter(function () { return this.dataset.cartKey === key; });
+                $matching.each(function () { showQuantityMessage(this, ''); });
+                if (isZero && Object.keys(quantities).length === 1 && quantities[key] !== undefined) {
+                    $matching.val(quantities[key]);
+                    showQuantityMessage(this, $state.attr('data-last-item-message'));
+                    return;
                 }
+                if (!this.checkValidity() || (!isZero && this.valueAsNumber < Number(this.dataset.minimum))) return;
+                $matching.val(isZero ? '0' : value);
+                $(document.body).trigger('update_checkout');
             });
             $(document.body).on('update_checkout', function () {
                 $('.gvn-quantity').each(function () { submitted[this.name] = this.value; });
             });
             $(document.body).on('updated_checkout', function () {
-                var quantities = $('#gvn-quantity-state').data('quantities') || {};
+                var $state = $('#gvn-quantity-state');
+                if (!$state.length) return;
+                var quantities = $state.data('quantities') || {};
+                var canRemove = Object.keys(quantities).length > 1;
                 $('.gvn-quantity').each(function () {
+                    var quantity = quantities[this.dataset.cartKey];
+                    if (quantity === undefined) {
+                        $(this).closest('.gvn-quantity-row').remove();
+                        return;
+                    }
+                    this.min = canRemove ? '0' : this.dataset.minimum;
+                    this.readOnly = this.hasAttribute('data-sold-individually') && !canRemove;
                     // Do not overwrite a newer edit while an older request was in flight.
-                    if (!this.disabled && this.value === submitted[this.name] && quantities[this.dataset.cartKey] !== undefined) {
-                        this.value = quantities[this.dataset.cartKey];
+                    if (!this.disabled && this.value === submitted[this.name]) {
+                        if (!canRemove && this.valueAsNumber === 0) {
+                            showQuantityMessage(this, $state.attr('data-last-item-message'));
+                        }
+                        this.value = quantity;
                     }
                 });
             });

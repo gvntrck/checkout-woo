@@ -80,12 +80,45 @@ class QuantityFieldTest extends TestCase {
     }
 
     public function test_invalid_quantities_never_remove_items_or_change_total(): void {
-        foreach (['0', '-2', '1.5', 'abc', '', ['3'], '9999999999999999999999999'] as $quantity) {
+        foreach (['-2', '1.5', 'abc', '', ['3'], '9999999999999999999999999'] as $quantity) {
             $GLOBALS['wc_mock_notices'] = [];
             $this->module->update_review(http_build_query($this->request($quantity)));
             $this->assertSame(1, WC()->cart->get_cart_item($this->key)['quantity']);
             $this->assertNotEmpty($GLOBALS['wc_mock_notices']);
         }
+    }
+
+    public function test_zero_removes_course_from_cart_summary_and_participants(): void {
+        $other = WC()->cart->add_to_cart(3, 2);
+        WC()->cart->get_cart_item($this->key)['data']->sold_individually = true;
+        update_option('gvn_checkout_participants_enabled', 'yes');
+        update_option('gvn_checkout_participants_products', [1, 3]);
+        $participants = new Participants();
+        $request = http_build_query($this->request('0'));
+        $this->module->update_review($request);
+        $this->module->update_review($request);
+
+        $this->assertSame([$other], array_keys(WC()->cart->get_cart()));
+        $this->assertSame([$other], array_keys($participants->groups()));
+        $this->assertSame(2, $participants->groups()[$other]['quantity']);
+        $this->assertSame(198.0, WC()->cart->get_subtotal());
+        $fragments = \GVN_Checkout::get_instance()->refresh_checkout_fragments([]);
+        $this->assertStringContainsString('198,00', $fragments['#gvn-order-totals']);
+        $this->assertSame([], $GLOBALS['wc_mock_notices']);
+    }
+
+    public function test_final_submit_cannot_remove_all_courses_even_with_an_order_bump(): void {
+        WC()->cart->set_quantity($this->key, 2);
+        $bump = WC()->cart->add_to_cart(2, 1, 0, [], ['gvn_order_bump' => true]);
+        $other = WC()->cart->add_to_cart(3, 1);
+        $_POST = $this->request('0');
+        $_POST['gvn_quantity']['course_seats'] = [$this->key => '0', $other => '0', $bump => '0'];
+        $this->module->update_checkout();
+
+        $this->assertSame([$bump, $other], array_keys(WC()->cart->get_cart()));
+        $this->assertSame(1, WC()->cart->get_cart_item($other)['quantity']);
+        $this->assertSame(1, WC()->cart->get_cart_item($bump)['quantity']);
+        $this->assertStringContainsString('Mantenha pelo menos um curso', json_encode($GLOBALS['wc_mock_notices']));
     }
 
     public function test_nonce_is_required_even_when_called_outside_woocommerce(): void {
@@ -166,7 +199,7 @@ class QuantityFieldTest extends TestCase {
             $inputs = $xpath->query('//input[contains(@class,"gvn-quantity")]');
             $this->assertSame(2, $inputs->length);
             $this->assertSame('2', $inputs->item(0)->getAttribute('value'));
-            $this->assertSame('1', $inputs->item(0)->getAttribute('min'));
+            $this->assertSame('0', $inputs->item(0)->getAttribute('min'));
             foreach ($inputs as $input) {
                 $this->assertSame(1, $xpath->query('//label[@for="' . $input->getAttribute('id') . '"]')->length);
             }

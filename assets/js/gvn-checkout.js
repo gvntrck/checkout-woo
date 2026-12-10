@@ -17,6 +17,7 @@
             this.bindMasks();
             this.bindConditionalFields();
             this.bindPersonTypeDependencies();
+            this.bindPayPalPersonType();
             this.bindViaCEP();
             this.bindSteps();
             this.syncFieldGroups();
@@ -306,6 +307,38 @@
                 self.showGatewayFields($gateway.data('gateway'));
                 self.refreshConditionalFields();
             });
+        },
+
+        bindPayPalPersonType: function () {
+            var paypal = window.wc_bcdc_brasil_data;
+            var mapping = paypal && paypal.checkout_field_mapping;
+            var sourceName = mapping && mapping.person_type;
+            if (!sourceName) return;
+
+            var $form = $('form.woocommerce-checkout').has('.gvn-fields-dynamic').first();
+            if (!$form.length) return;
+
+            function personTypeFields() {
+                return $form.find(':input[name]').filter(function () {
+                    return this.name === sourceName;
+                });
+            }
+            if (!personTypeFields().length) return;
+
+            // O PayPal lê o campo ao criar o pedido; as regras do GVN continuam lendo o original.
+            var $paypalType = $('<input>', { type: 'hidden', name: 'gvn_paypal_person_type' }).appendTo($form);
+            function syncPersonType() {
+                var $fields = personTypeFields().filter(':enabled').not(':radio:not(:checked), :checkbox:not(:checked)');
+                var value = ($fields.filter(':visible').first().val() || $fields.first().val() || '').trim();
+                $paypalType.val(value === 'pf' ? '1' : value === 'pj' ? '2' : value);
+            }
+
+            syncPersonType();
+            mapping.person_type = $paypalType.attr('name');
+            $form.on('input change', ':input[name]', function () {
+                if (this.name === sourceName) syncPersonType();
+            });
+            $(document.body).on('updated_checkout', syncPersonType);
         },
 
         /**

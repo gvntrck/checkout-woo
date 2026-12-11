@@ -27,9 +27,21 @@ final class PagBankPhoneAliasTest extends TestCase {
         $this->assertSame('(21) 98888-7777', $data['billing_cellphone']);
     }
 
+    public function test_pagbank_maps_gvn_person_types_to_its_contract(): void {
+        foreach ([['pf', '1'], ['pj', '2'], ['1', '1'], ['2', '2']] as [$input, $expected]) {
+            $data = PagBankPhoneAlias::sync_posted_data([
+                'payment_method' => 'pagbank_boleto',
+                'billing_persontype' => $input,
+            ]);
+
+            $this->assertSame($expected, $data['billing_persontype']);
+        }
+    }
+
     public function test_other_gateways_are_not_changed(): void {
         $input = [
             'payment_method' => 'paypal-brasil-bcdc-gateway',
+            'billing_persontype' => 'pj',
             'billing_phone' => '(11) 90000-0000',
             'billing_cellphone' => '',
         ];

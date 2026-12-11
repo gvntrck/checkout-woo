@@ -3,7 +3,7 @@
 namespace GVN\Checkout\Compatibility;
 
 /**
- * Mantém o celular exigido pelo PagBank sincronizado com o telefone do checkout.
+ * Compatibiliza telefone e tipo de pessoa do GVN com o contrato do PagBank.
  */
 final class PagBankPhoneAlias {
 
@@ -52,6 +52,15 @@ final class PagBankPhoneAlias {
             : '';
         if (0 !== strpos($payment_method, 'pagbank_')) {
             return $data;
+        }
+
+        $person_type = isset($data['billing_persontype']) && is_scalar($data['billing_persontype'])
+            ? (string) $data['billing_persontype']
+            : '';
+        if ('pf' === $person_type) {
+            $data['billing_persontype'] = '1';
+        } elseif ('pj' === $person_type) {
+            $data['billing_persontype'] = '2';
         }
 
         $cellphone = isset($data['billing_cellphone']) && is_scalar($data['billing_cellphone'])

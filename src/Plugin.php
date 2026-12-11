@@ -3,6 +3,7 @@
 namespace GVN\Checkout;
 
 use GVN\Checkout\Compatibility\LegacyConflict;
+use GVN\Checkout\Compatibility\PagBankPhoneAlias;
 use GVN\Checkout\Support\Requirements;
 
 /**
@@ -96,6 +97,8 @@ final class Plugin {
         $this->modules['address_validation']  = \GVN_Address_Validation::get_instance();
         $this->modules['participants']        = new \GVN\Checkout\Checkout\Participants();
         $this->modules['quantity_field']      = new \GVN\Checkout\Checkout\QuantityField();
+
+        PagBankPhoneAlias::register();
 
         // Carrega módulo administrativo apenas no contexto admin ou AJAX.
         if (is_admin() || wp_doing_ajax()) {

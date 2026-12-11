@@ -18,6 +18,7 @@
             this.bindConditionalFields();
             this.bindPersonTypeDependencies();
             this.bindPayPalPersonType();
+            this.bindPagBankPhoneAlias();
             this.bindViaCEP();
             this.bindSteps();
             this.syncFieldGroups();
@@ -339,6 +340,21 @@
                 if (this.name === sourceName) syncPersonType();
             });
             $(document.body).on('updated_checkout', syncPersonType);
+        },
+
+        bindPagBankPhoneAlias: function () {
+            var $form = $('form[name="checkout"]');
+            if (!$form.length) return;
+
+            function syncCellphone() {
+                var phone = $form.find('[name="billing_phone"]').first().val() || '';
+                $form.find('input[data-gvn-pagbank-phone-alias="1"]').val(phone);
+            }
+
+            $(document).on('input change', '[name="billing_phone"]', syncCellphone);
+            $(document.body).on('updated_checkout', syncCellphone);
+            $form.on('submit', syncCellphone);
+            syncCellphone();
         },
 
         /**

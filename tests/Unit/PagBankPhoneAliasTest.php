@@ -38,15 +38,54 @@ final class PagBankPhoneAliasTest extends TestCase {
         }
     }
 
-    public function test_other_gateways_are_not_changed(): void {
-        $input = [
+    public function test_person_type_is_normalized_for_every_gateway(): void {
+        // O LegacyCheckoutFields do PagBank valida e limpa documentos em
+        // qualquer checkout, não só nos métodos pagbank_*: sem a normalização
+        // um pedido PJ via PayPal perde CNPJ/Razão Social e recebe "CPF é um
+        // campo obrigatório".
+        foreach (['paypal-brasil-bcdc-gateway', 'cod', ''] as $method) {
+            foreach ([['pf', '1'], ['pj', '2']] as [$input, $expected]) {
+                $data = PagBankPhoneAlias::sync_posted_data([
+                    'payment_method' => $method,
+                    'billing_persontype' => $input,
+                ]);
+
+                $this->assertSame($expected, $data['billing_persontype'], "Método '{$method}' com '{$input}' deve normalizar para '{$expected}'.");
+            }
+        }
+    }
+
+    public function test_cellphone_alias_stays_pagbank_only(): void {
+        // Gateway fora do PagBank: celular nunca é alterado.
+        $data = PagBankPhoneAlias::sync_posted_data([
             'payment_method' => 'paypal-brasil-bcdc-gateway',
             'billing_persontype' => 'pj',
             'billing_phone' => '(11) 90000-0000',
             'billing_cellphone' => '',
-        ];
+        ]);
 
-        $this->assertSame($input, PagBankPhoneAlias::sync_posted_data($input));
+        $this->assertSame('2', $data['billing_persontype']);
+        $this->assertSame('', $data['billing_cellphone']);
+        $this->assertSame('(11) 90000-0000', $data['billing_phone']);
+    }
+
+    public function test_unknown_person_type_values_are_preserved(): void {
+        foreach (['1', '2', '', 'x'] as $input) {
+            $data = PagBankPhoneAlias::sync_posted_data([
+                'payment_method' => 'pagbank_pix',
+                'billing_persontype' => $input,
+            ]);
+
+            $this->assertSame($input, $data['billing_persontype']);
+        }
+    }
+
+    public function test_normalization_runs_before_pagbank_document_cleanup(): void {
+        // O callback de limpeza de documentos do PagBank (LegacyCheckoutFields)
+        // usa a prioridade padrão 10 no mesmo filtro; a normalização do GVN
+        // precisa rodar antes para que ele encontre '2' e preserve CNPJ/Razão
+        // Social de pedidos PJ.
+        $this->assertLessThan(10, PagBankPhoneAlias::POSTED_DATA_PRIORITY);
     }
 
     /**

@@ -134,6 +134,63 @@ class AddressValidationTest extends TestCase {
         $this->assertFalse($errors->has_errors(), 'Pedidos internacionais não devem sofrer validação de CEP/UF brasileiro.');
     }
 
+    public function test_validate_address_fields_requires_street_and_uf_with_valid_cep(): void {
+        $validator = GVN_Address_Validation::get_instance();
+        $errors = new WP_Error();
+
+        // CEP válido preenchido via autofill, sem digitação: rua e UF vazias
+        // (cenário que fazia o gateway falhar com erro genérico).
+        $checkout_data = [
+            'billing_country'   => 'BR',
+            'billing_postcode'  => '89295-121',
+            'billing_address_1' => '',
+            'billing_state'     => '',
+            'billing_city'      => 'Rio Negrinho',
+        ];
+
+        $validator->validate_address_fields($checkout_data, $errors);
+
+        $this->assertTrue($errors->has_errors());
+        $this->assertNotEmpty($errors->get_error_messages('gvn_missing_address_1'));
+        $this->assertNotEmpty($errors->get_error_messages('gvn_missing_uf'));
+        $messages = implode(' ', $errors->get_error_messages());
+        $this->assertStringContainsString('Digite novamente o CEP', $messages);
+    }
+
+    public function test_validate_address_fields_accepts_complete_address_with_valid_cep(): void {
+        $validator = GVN_Address_Validation::get_instance();
+        $errors = new WP_Error();
+
+        $checkout_data = [
+            'billing_country'   => 'BR',
+            'billing_postcode'  => '89295-121',
+            'billing_address_1' => 'Rua do Seminário',
+            'billing_state'     => 'SC',
+            'billing_city'      => 'Rio Negrinho',
+        ];
+
+        $validator->validate_address_fields($checkout_data, $errors);
+
+        $this->assertFalse($errors->has_errors(), 'Endereço completo com CEP válido não deve gerar erros.');
+    }
+
+    public function test_validate_address_fields_skips_address_rule_without_cep(): void {
+        $validator = GVN_Address_Validation::get_instance();
+        $errors = new WP_Error();
+
+        // Sem CEP informado a regra de integridade não se aplica.
+        $checkout_data = [
+            'billing_country'   => 'BR',
+            'billing_address_1' => '',
+            'billing_state'     => '',
+            'billing_city'      => 'Rio Negrinho',
+        ];
+
+        $validator->validate_address_fields($checkout_data, $errors);
+
+        $this->assertFalse($errors->has_errors(), 'Sem CEP preenchido, rua e UF não são exigidas por esta regra.');
+    }
+
     public function test_normalize_order_address_cleans_and_formats(): void {
         $validator = GVN_Address_Validation::get_instance();
 

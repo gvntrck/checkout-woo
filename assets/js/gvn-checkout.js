@@ -1,6 +1,6 @@
 /**
  * GVN Checkout - Scripts do Checkout Personalizado
- * @version 1.13.43
+ * @version 1.16.56
  */
 
 (function ($) {
@@ -21,6 +21,7 @@
             this.bindPagBankPhoneAlias();
             this.bindViaCEP();
             this.bindSteps();
+            this.bindCEPEnsure();
             this.syncFieldGroups();
             $(document.body).on('updated_checkout', this.syncFieldGroups);
             this.showFirstGatewayFields();
@@ -794,6 +795,7 @@
         _cepRetries: 0,
         _maxRetries: 1,
         _addressLockedFields: [],
+        _cepEnsureResolved: false,
 
         bindViaCEP: function () {
             var self = this;
@@ -825,8 +827,10 @@
 
         /**
          * Consulta CEP via proxy server-side (com cache no backend).
+         * `onDone`, quando informado, roda uma única vez ao final da última
+         * tentativa (sucesso ou falha) — usado pela garantia de submit.
          */
-        fetchCEP: function (cep, $input) {
+        fetchCEP: function (cep, $input, onDone) {
             var self = this;
             var $field = $input.closest('.gvn-field');
 
@@ -849,17 +853,19 @@
                         var msg = response.data && response.data.message ? response.data.message : 'CEP não encontrado.';
                         self.showViaCEPMessage($field, msg, 'error');
                     }
+                    if (onDone) onDone(!!response.success);
                 },
                 error: function () {
                     // Retry uma vez em caso de falha de rede
                     if (self._cepRetries < self._maxRetries) {
                         self._cepRetries++;
                         setTimeout(function () {
-                            self.fetchCEP(cep, $input);
+                            self.fetchCEP(cep, $input, onDone);
                         }, 1500);
                         return;
                     }
                     self.showViaCEPMessage($field, 'Erro ao consultar o CEP. Tente novamente.', 'error');
+                    if (onDone) onDone(false);
                 },
                 complete: function () {
                     $field.removeClass('gvn-field--loading');
@@ -1053,6 +1059,102 @@
 
         removeViaCEPMessage: function ($field) {
             $field.find('.gvn-viacep-msg').remove();
+        },
+
+        /* ============================
+           CEP: garantia de endereço no submit
+           ============================ */
+
+        /**
+         * Garante a consulta ViaCEP antes do POST do checkout.
+         *
+         * O preenchimento automático só dispara no evento `input` do CEP.
+         * Quando o CEP chega sem digitação (autofill do navegador, restauração
+         * de dados, scripts de gateway), rua e UF permanecem vazios e o gateway
+         * rejeita o pedido com erro genérico. Esta captura de submit consulta o
+         * CEP uma única vez e só então deixa o pedido seguir.
+         */
+        bindCEPEnsure: function () {
+            var self = this;
+            this._bindCEPEnsureForm();
+            $(document.body).on('updated_checkout', function () {
+                self._bindCEPEnsureForm();
+            });
+        },
+
+        /**
+         * Vincula o listener de submit ao formulário atual (idempotente).
+         * Registrado após o bindSteps para que a validação de etapas tenha
+         * prioridade e o submit inválido não dispare consulta desnecessária.
+         */
+        _bindCEPEnsureForm: function () {
+            var self = this;
+            var form = document.querySelector('form[name=checkout]');
+            if (!form || form.gvnCepEnsureBound) {
+                return;
+            }
+            form.gvnCepEnsureBound = true;
+
+            form.addEventListener('submit', function (event) {
+                if (self._cepEnsureResolved || !self.addressNeedsCEPPrefill()) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                self._cepEnsureResolved = true;
+
+                var $cep = $(form).find('#billing_postcode, .gvn-field[data-mask="cep"] input').first();
+                var cep = ($cep.val() || '').replace(/\D/g, '');
+                self._cepRetries = 0;
+                self.fetchCEP(cep, $cep, function () {
+                    // Reenvia o submit real: validação de etapas e o handler do
+                    // WooCommerce rodam com o endereço completo. O guard acima
+                    // deixa esta segunda passada seguir direto — mesmo quando a
+                    // consulta falha, o servidor devolve mensagem clara.
+                    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                    self._cepEnsureResolved = false;
+                });
+            }, true);
+        },
+
+        /**
+         * Verifica se há CEP válido (8 dígitos, país BR) sem o endereço
+         * completo: rua ou UF vazios em campos presentes no formulário.
+         */
+        addressNeedsCEPPrefill: function () {
+            var $form = $('form[name=checkout]');
+            if (!$form.length) {
+                return false;
+            }
+
+            var $cep = $form.find('#billing_postcode, .gvn-field[data-mask="cep"] input').first();
+            if (!$cep.length) {
+                return false;
+            }
+
+            var cep = ($cep.val() || '').replace(/\D/g, '');
+            if (cep.length !== 8) {
+                return false;
+            }
+
+            var $country = $form.find('select[name="billing_country"], input[name="billing_country"]').first();
+            if ($country.length && String($country.val() || '').trim().toUpperCase() !== 'BR') {
+                return false;
+            }
+
+            var need = false;
+            var $address = $form.find('[name="billing_address_1"]').first();
+            var $state = $form.find('[name="billing_state"]').first();
+
+            if ($address.length && String($address.val() || '').trim() === '') {
+                need = true;
+            }
+            if ($state.length && String($state.val() || '').trim() === '') {
+                need = true;
+            }
+
+            return need;
         }
     };
 

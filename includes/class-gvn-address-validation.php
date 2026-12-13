@@ -7,7 +7,7 @@
  * validação de consistência no checkout.
  *
  * @package GVN_Checkout
- * @version 1.13.35
+ * @version 1.16.56
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -373,6 +373,35 @@ class GVN_Address_Validation {
 
             if ( ! empty( $cep_clean ) && ! self::is_valid_cep_format( $cep_clean ) ) {
                 $errors->add( 'gvn_invalid_cep', sprintf( '<strong>%s</strong> %s', esc_html__( 'CEP', 'gvn-checkout' ), esc_html__( 'deve conter exatamente 8 dígitos.', 'gvn-checkout' ) ) );
+            }
+
+            // --- Integridade CEP ↔ endereço ---
+            // Com CEP brasileiro válido, rua e UF não podem chegar vazias:
+            // gateways de pagamento (boleto/Pix/cartão) rejeitam endereço
+            // incompleto com erro genérico. Aqui o bloqueio é explícito e a
+            // mensagem orienta redigitar o CEP para o preenchimento automático.
+            if ( 8 === strlen( $cep_clean ) ) {
+                if ( isset( $data['billing_address_1'] ) && '' === trim( (string) $data['billing_address_1'] ) ) {
+                    $errors->add(
+                        'gvn_missing_address_1',
+                        sprintf(
+                            '<strong>%s</strong> %s',
+                            esc_html__( 'Endereço (rua)', 'gvn-checkout' ),
+                            esc_html__( 'não foi preenchido. Digite novamente o CEP para completar o endereço automaticamente.', 'gvn-checkout' )
+                        )
+                    );
+                }
+
+                if ( isset( $data['billing_state'] ) && '' === trim( (string) $data['billing_state'] ) ) {
+                    $errors->add(
+                        'gvn_missing_uf',
+                        sprintf(
+                            '<strong>%s</strong> %s',
+                            esc_html__( 'Estado (UF)', 'gvn-checkout' ),
+                            esc_html__( 'não foi preenchido. Digite novamente o CEP para completar o endereço automaticamente.', 'gvn-checkout' )
+                        )
+                    );
+                }
             }
         }
 

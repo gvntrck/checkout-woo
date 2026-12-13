@@ -194,6 +194,7 @@ final class Participants {
                         <fieldset class="gvn-participants__person" data-index="<?php echo esc_attr($index); ?>">
                             <legend><?php echo esc_html(sprintf(__('Participante %d', 'gvn-checkout'), $index + 1)); ?></legend>
                             <p class="gvn-participants__buyer-note" hidden><?php esc_html_e('Esta vaga usará seu nome, e-mail e CPF informados nos dados de cobrança.', 'gvn-checkout'); ?></p>
+                            <p class="gvn-participants__buyer-cnpj-note" hidden><?php esc_html_e('Compra em nome de empresa: esta vaga usará seu nome e e-mail dos dados de cobrança. Informe abaixo o CPF de quem vai participar.', 'gvn-checkout'); ?></p>
                             <div class="gvn-participants__fields">
                             <?php foreach (self::labels() as $field => $label) :
                                 if ($this->mode($field) === 'hidden') {
@@ -242,6 +243,23 @@ final class Participants {
                         'email' => $data['billing_email'] ?? '',
                         'cpf' => $data['billing_cpf'] ?? '',
                     ];
+                    /*
+                     * Comprador pessoa jurídica não possui CPF de cobrança (o
+                     * documento do pagador é o CNPJ e gateways como o PagBank
+                     * removem o CPF de pedidos PJ). Nesse caso a primeira vaga
+                     * usa o CPF digitado no campo do próprio participante,
+                     * exibido condicionalmente no checkout. O CPF de cobrança,
+                     * quando existe, sempre tem precedência.
+                     */
+                    if ('' === $this->scalar($person['cpf'])) {
+                        $posted_person = $data['gvn_participants'][$key]['people'][$index] ?? [];
+                        $posted_cpf = is_array($posted_person) && isset($posted_person['cpf']) && is_scalar($posted_person['cpf'])
+                            ? (string) $posted_person['cpf']
+                            : '';
+                        if ('' !== trim($posted_cpf)) {
+                            $person['cpf'] = $posted_cpf;
+                        }
+                    }
                 }
                 $values = [];
                 $fields = [];

@@ -13,6 +13,12 @@
     }
 
     function sync() {
+        // CPF de cobrança disponível para herdar na primeira vaga: o campo
+        // existe e não está oculto pelo tipo de pessoa (compra com CNPJ
+        // desabilita o CPF do comprador).
+        var $buyerCpf = $('#billing_cpf');
+        var buyerHasCpf = $buyerCpf.length > 0 && !$buyerCpf.prop('disabled');
+
         $('#gvn-participants .gvn-participants__course').each(function () {
             var $course = $(this);
             var $intent = $('#gvn-participants-intent .gvn-participants__intent').filter(function () {
@@ -21,10 +27,19 @@
             // Also accept an already-open 1.16.31 page during an update.
             var buyer = $intent.length ? $intent.find('input:checked').val() === '1' : $course.find('.gvn-participants__buyer').prop('checked') === true;
             var $first = $course.find('.gvn-participants__person').first();
-            $first.find('.gvn-participants__fields').prop('hidden', buyer);
-            $first.find('.gvn-participants__buyer-note').prop('hidden', !buyer);
+            // Comprador sem CPF de cobrança (pessoa jurídica): apenas o CPF do
+            // participante continua visível e habilitado na primeira vaga.
+            var cpfNeeded = buyer && !buyerHasCpf;
+
+            $first.find('.gvn-participants__buyer-note').prop('hidden', !buyer || cpfNeeded);
+            $first.find('.gvn-participants__buyer-cnpj-note').prop('hidden', !cpfNeeded);
+            $first.find('.gvn-participants__fields').prop('hidden', buyer && !cpfNeeded);
             $first.find('input').each(function () {
-                $(this).prop('disabled', buyer).prop('required', !buyer && this.dataset.participantRequired === '1');
+                var isCpf = this.dataset.participantField === 'cpf';
+                var enabled = !buyer || (cpfNeeded && isCpf);
+                $(this).prop('disabled', !enabled);
+                $(this).prop('required', enabled && this.dataset.participantRequired === '1');
+                $(this).closest('p').prop('hidden', buyer && !(cpfNeeded && isCpf));
             });
         });
     }
@@ -32,7 +47,9 @@
     $(function () {
         sync();
         remember();
-        $(document.body).on('input change', '#gvn-participants input, #gvn-participants-intent input', function () {
+        // billing_persontype/billing_cpf afetam a disponibilidade do CPF de
+        // cobrança herdado pela primeira vaga (PF × PJ).
+        $(document.body).on('input change', '#gvn-participants input, #gvn-participants-intent input, #billing_persontype, #billing_cpf', function () {
             remember();
             sync();
         });

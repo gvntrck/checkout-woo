@@ -55,6 +55,26 @@ test('participants: buyer toggle, AJAX drafts and responsive fields in both layo
             await buyer.check();
             assert.equal(await first.locator('.gvn-participants__fields').isVisible(), false);
             assert.equal(await first.locator('input').first().isDisabled(), true);
+            // Compra com CNPJ: CPF de cobrança desabilitado → apenas o CPF do
+            // participante fica visível e habilitado na primeira vaga.
+            await page.evaluate(() => {
+                jQuery('#billing_cpf').prop('disabled', true);
+                jQuery('#billing_persontype').trigger('change');
+            });
+            assert.equal(await first.locator('.gvn-participants__buyer-cnpj-note').isVisible(), true);
+            assert.equal(await first.locator('.gvn-participants__buyer-note').isVisible(), false);
+            assert.equal(await first.locator('[data-participant-field="cpf"]').isDisabled(), false);
+            assert.equal(await first.locator('[data-participant-field="cpf"]').isVisible(), true);
+            assert.equal(await first.locator('[data-participant-field="name"]').isVisible(), false);
+            assert.equal(await first.locator('[data-participant-field="name"]').isDisabled(), true);
+            // Voltando para pessoa física, a herança total retorna.
+            await page.evaluate(() => {
+                jQuery('#billing_cpf').prop('disabled', false);
+                jQuery('#billing_persontype').trigger('change');
+            });
+            assert.equal(await first.locator('.gvn-participants__buyer-cnpj-note').isVisible(), false);
+            assert.equal(await first.locator('.gvn-participants__fields').isVisible(), false);
+            assert.equal(await first.locator('input').first().isDisabled(), true);
             // Simulate WooCommerce replacing an AJAX fragment with an empty server draft.
             const refreshed = fixture(layout, 3);
             await page.evaluate(html => {

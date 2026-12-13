@@ -120,6 +120,63 @@ class ParticipantsTest extends TestCase {
         $this->assertSame('Maria Silva', $module->collect($data)[$key][0]['name']);
     }
 
+    public function test_buyer_without_billing_cpf_uses_participant_cpf(): void {
+        $module = $this->enable();
+        $key = WC()->cart->add_to_cart(1);
+        $data = $this->payload($key);
+        $data['gvn_participants'][$key]['buyer'] = '1';
+        $data += ['billing_first_name' => 'João', 'billing_last_name' => 'Silva', 'billing_email' => 'joao@example.com'];
+
+        // Compra com CNPJ: sem CPF de cobrança, a vaga usa o CPF digitado no participante.
+        $errors = new \WP_Error();
+        $people = $module->collect($data, $errors)[$key];
+        $this->assertFalse($errors->has_errors());
+        $this->assertSame('João Silva', $people[0]['name']);
+        $this->assertSame('joao@example.com', $people[0]['email']);
+        $this->assertSame('52998224725', $people[0]['cpf']);
+    }
+
+    public function test_buyer_billing_cpf_wins_over_participant_input(): void {
+        $module = $this->enable();
+        $key = WC()->cart->add_to_cart(1);
+        $data = $this->payload($key);
+        $data['gvn_participants'][$key]['buyer'] = '1';
+        $data['gvn_participants'][$key]['people'][0]['cpf'] = '111.444.777-35';
+        $data += ['billing_first_name' => 'João', 'billing_last_name' => 'Silva', 'billing_email' => 'joao@example.com', 'billing_cpf' => '529.982.247-25'];
+
+        $errors = new \WP_Error();
+        $people = $module->collect($data, $errors)[$key];
+        $this->assertFalse($errors->has_errors());
+        $this->assertSame('52998224725', $people[0]['cpf'], 'O CPF de cobrança tem precedência sobre o campo do participante.');
+    }
+
+    public function test_buyer_without_any_cpf_keeps_required_error(): void {
+        $module = $this->enable();
+        $key = WC()->cart->add_to_cart(1);
+        $data = $this->payload($key);
+        $data['gvn_participants'][$key]['buyer'] = '1';
+        $data['gvn_participants'][$key]['people'][0]['cpf'] = '';
+        $data += ['billing_first_name' => 'João', 'billing_last_name' => 'Silva', 'billing_email' => 'joao@example.com'];
+
+        $errors = new \WP_Error();
+        $module->collect($data, $errors);
+        $this->assertTrue($errors->has_errors(), 'Sem CPF de cobrança e sem CPF do participante, a exigência do produto continua valendo.');
+    }
+
+    public function test_validate_uses_participant_cpf_when_pagbank_clears_billing_cpf(): void {
+        $module = $this->enable();
+        $key = WC()->cart->add_to_cart(1);
+        $_POST = $this->payload($key);
+        $_POST['gvn_participants'][$key]['buyer'] = '1';
+        $_POST += ['billing_first_name' => 'João', 'billing_last_name' => 'Silva', 'billing_email' => 'joao@example.com'];
+
+        // O PagBank limpa billing_cpf de pedidos PJ: o $data normalizado chega
+        // vazio e o CPF do participante precisa prevalecer mesmo assim.
+        $errors = new \WP_Error();
+        $module->validate(['billing_persontype' => '2', 'billing_cpf' => ''], $errors);
+        $this->assertFalse($errors->has_errors());
+    }
+
     public function test_email_cpf_and_malformed_values_are_validated(): void {
         $module = $this->enable();
         $key = WC()->cart->add_to_cart(1);
